@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://runatlas.tech/sitemap.xml
