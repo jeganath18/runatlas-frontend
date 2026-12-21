@@ -54,12 +54,15 @@ export default function ProjectRow({project}:{project:Project}){
     {hosted&&<>
       <p className="text-sm">{project.term?.plan==='existing'?'Existing deployment':project.term?.expiresAt?project.term.plan+' · Expires '+new Date(project.term.expiresAt).toLocaleString():'Seven days from first successful deployment'} · <a className="underline" href="/pricing">Plans & UPI</a></p>
       <details className="text-sm space-y-3"><summary className="cursor-pointer">Configure GitHub Actions</summary>
-        <p>Sign in with build pull request access. Review the generated Dockerfile and exclusions before merging. Once GitHub Actions succeeds, deploy the latest default branch commit here.</p>
-        <Button disabled={busy} onClick={propose}>Create build PR</Button>
-        {pr&&<a href={pr} target="_blank" rel="noreferrer" className="ml-3 underline">Review on GitHub</a>}
+        <p>Sign in with build pull request access. Review and merge the generated build PR, then wait for the default branch build to publish its image before deploying.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button disabled={busy} onClick={propose}>Create build PR</Button>
+          {pr&&<a href={pr} target="_blank" rel="noreferrer" className="underline">Review on GitHub</a>}
+          <a href={`https://github.com/${project.github.repository}/actions`} target="_blank" rel="noreferrer" className="underline">Check GitHub Actions</a>
+        </div>
       </details>
       <details open={project.github.private} className="text-sm space-y-2"><summary className="cursor-pointer">Private GHCR package</summary>
-        <p>For private images use a temporary classic GitHub token with only read:packages. Sent to the runtime for this pull only. Your deployed website will be public.</p>
+        <p>Public repositories can publish private packages. If your package is private, enter a temporary classic GitHub token with read:packages. RunAtlas uses it for this pull only. Your deployed website will be public.</p>
         <Input type="password" autoComplete="off" aria-label="Private package token" placeholder="Optional read:packages token" value={packageToken} onChange={e=>key(e.target.value.trim())}/>
       </details>
     </>}

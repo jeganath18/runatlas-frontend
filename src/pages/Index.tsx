@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Box, Check, Github, Globe, Play, RotateCcw } from "lucide-react";
 import { api, hosted } from "@/lib/atlas";
+import { frameworkGroups } from "@/lib/frameworks";
 import "./landing.css";
 
 const consoleOrigin = hosted ? "https://app.runatlas.tech" : "";
@@ -124,6 +125,19 @@ export default function Index() {
             <h3>{title}</h3><p>{copy}</p>
           </RevealCard>)}
         </div>
+      </section>
+      <section id="frameworks" className="landing-shell landing-section">
+        <h2>Supported frameworks</h2>
+        <p className="spec-note">Generate a container recipe for supported project layouts, or bring your own Dockerfile.</p>
+        <div className="grid gap-3 sm:grid-cols-2 mt-6">
+          {frameworkGroups.map(({ title, names }, index) => <RevealCard key={title} order={index}>
+            <h3>{title}</h3>
+            <ul className="flex flex-wrap gap-2">
+              {names.map((name) => <li className="rounded-md border border-[#303030] px-2.5 py-1 text-sm" key={name}>{name}</li>)}
+            </ul>
+          </RevealCard>)}
+        </div>
+        <a href="/docs/#frameworks" className="inline-flex items-center gap-2 mt-4 text-sm underline underline-offset-4">Framework requirements <ArrowRight size={14} aria-hidden="true" /></a>
       </section>
       <section id="pricing" className="landing-shell landing-section">
         <h2>Simple, Transparent Compute</h2>
