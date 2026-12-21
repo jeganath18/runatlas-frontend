@@ -1,0 +1,6 @@
+.git
+.env*
+.crush
+node_modules
+dist
+dist-ssr
