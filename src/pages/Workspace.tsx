@@ -19,12 +19,6 @@ export default function Workspace({page}:{page:string}){
   const [projects,setProjects]=useState<Project[]>([])
   const [number,setNumber]=useState(1)
   const [error,setError]=useState('')
-  const [notice,setNotice]=useState('')
-  useEffect(()=>{
-    if(page!=='deployments')return
-    const message=sessionStorage.getItem('atlas_import_message')
-    if(message){sessionStorage.removeItem('atlas_import_message');setNotice(message)}
-  },[page])
   const [loading,setLoading]=useState(true)
   const browse=page==='repositories'
   const overview=page==='dashboard'
@@ -48,7 +42,6 @@ export default function Workspace({page}:{page:string}){
           <p className="text-muted-foreground mt-1 text-sm">{page==='deployments'?'Open a project to manage its deployments, domains, and runtime logs.':me?.account.login&&[me.account.login,me.privateAccess?'Public and private repositories':'Public repositories'].join(' · ')}</p></div>
         {browse?<Button asChild variant="outline"><Link to="/login?next=%2Frepositories">Reconnect GitHub</Link></Button>:<Button asChild><Link to="/repositories">Import repository</Link></Button>}
       </header>}
-      {notice&&<p role="status" className="rounded border p-3 text-sm">{notice}</p>}
       {error&&<p role="alert" className="text-red-500">{error}</p>}
       {loading?<Loader2 className="animate-spin"/>:browse?<>
         <Repositories workflowAccess={!!me?.workflowAccess} repos={repos} number={number} setNumber={setNumber}/>

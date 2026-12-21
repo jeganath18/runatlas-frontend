@@ -21,8 +21,8 @@ const pages = [
     path: "/docs/",
     output: "dist/docs/index.html",
     component: "/src/pages/HostedGuide.tsx",
-    title: "Deploy Docker Images from GitHub Actions and GHCR | runatlas Docs",
-    description: "Learn to build an ARM64 Docker image with GitHub Actions, publish it to GHCR, and deploy on AWS in Mumbai with a custom domain and automatic HTTPS.",
+    title: "Deploy GitHub Apps with RunAtlas | Step-by-Step Examples",
+    description: "Deploy React, Next.js, Angular, Vue, Svelte, Node.js, Flask, FastAPI, Spring Boot, or Laravel from GitHub to Mumbai with RunAtlas.",
     schema: { "@type": "TechArticle", headline: "Deploy Docker images from GitHub Actions and GHCR", author: { "@type": "Organization", name: "runatlas", url: origin } },
   },
   {

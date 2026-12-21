@@ -27,9 +27,8 @@ export default function Repositories({repos,number,setNumber,workflowAccess}:{re
     setBusy(true);setError('')
     try{
       const prepareBuild=hosted&&workflowAccess&&prepare
-      const result=await api<{build?:{state:string,error?:string}}>('/github/import',{slug,repository,ref,prepareBuild,packageToken:prepareBuild?(packageToken||undefined):undefined})
-      if(result.build?.state==='failed')sessionStorage.setItem('atlas_import_message',slug+': '+(result.build.error||'Build PR could not be created.'))
-      location.assign('/deployments')
+      await api('/github/import',{slug,repository,ref,prepareBuild,packageToken:prepareBuild?(packageToken||undefined):undefined})
+      location.assign('/deployments/'+encodeURIComponent(slug))
     }catch(e){setError(message(e))}finally{setPackageToken('');setBusy(false)}
   }
   return <>
@@ -44,7 +43,7 @@ export default function Repositories({repos,number,setNumber,workflowAccess}:{re
               <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={prepare} onChange={e=>setPrepare(e.target.checked)}/> Create a build PR and deploy after it merges</label>
               {prepare&&<details className="space-y-2 text-sm sm:col-span-2">
                 <summary className="cursor-pointer">Private GHCR package</summary>
-                <p className="text-xs text-muted-foreground">For a private image, supply a temporary classic read:packages token before creating the PR.</p>
+                <p className="text-xs text-muted-foreground">GitHub can publish a private package from a public repo. For a private image, enter a temporary classic read:packages token before creating the PR.</p>
                 <Input type="password" autoComplete="off" aria-label="Private package token" value={packageToken} onChange={e=>setPackageToken(e.target.value.trim())}/>
               </details>}
             </>}
