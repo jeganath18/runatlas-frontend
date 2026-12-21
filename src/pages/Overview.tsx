@@ -46,7 +46,7 @@ export default function Overview({projects,account}:{projects:Project[],account:
       </div>
       {!deployments.length?<p className="mt-3 text-sm text-muted-foreground">No running deployments yet.</p>:<ul className="mt-3 divide-y">
         {deployments.map(({id,slug,deployment})=>deployment&&<li className="flex flex-wrap items-center justify-between gap-2 py-3" key={id}>
-          <div><p className="font-medium">{slug}</p><p className="text-sm text-muted-foreground">{[deployment.framework,deployment.architecture].filter(Boolean).join(' · ') || 'Container'}</p></div>
+          <div><Link to={'/deployments/'+slug} className="font-medium hover:underline">{slug}</Link><p className="text-sm text-muted-foreground">{[deployment.framework,deployment.architecture].filter(Boolean).join(' · ') || 'Container'}</p></div>
           {deployment.serving
             ? <a href={deployment.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm underline">Open live app <ExternalLink size={14} aria-hidden="true"/></a>
             : <span className="text-sm text-muted-foreground">Temporarily unavailable</span>}

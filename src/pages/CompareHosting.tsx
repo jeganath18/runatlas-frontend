@@ -1,3 +1,5 @@
+import { PricingComparison } from './PricingDetails'
+
 const providers = [
   {
     name: "Vercel",
@@ -36,6 +38,7 @@ export default function CompareHosting() {
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-zinc-400">
         Comparing runatlas with Vercel, Render, Railway, or Fly.io? Start with the artifact your project produces, where it needs to run, and which services it needs at runtime.
       </p>
+      <div className="mt-9"><PricingComparison/></div>
       <section aria-labelledby="runatlas-fit" className="my-10 rounded-2xl border border-white/10 bg-[#080808] p-6 md:p-8">
         <h2 id="runatlas-fit" className="text-2xl font-semibold">When runatlas fits</h2>
         <ul className="ml-5 mt-4 list-disc space-y-3 text-zinc-300">

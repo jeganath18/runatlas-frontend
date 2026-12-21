@@ -97,6 +97,8 @@
 .landing-card .tier-price { color: white; font-size: clamp(1.6rem, 3.2vw, 2.25rem); font-weight: 650; letter-spacing: -.045em; line-height: 1.15; }
 .tier-price span { color: var(--landing-muted); font-size: .875rem; letter-spacing: normal; font-weight: 400; white-space: nowrap; }
 .landing-card .landing-button { align-self: start; margin-top: auto; }
+.landing-pricing .landing-card:nth-child(2) { border-color: #ffffff50; background: #111; }
+.landing-pricing .landing-button { align-self: stretch; }
 .landing-banner { border: 1px solid var(--landing-border); border-radius: 1rem; padding: clamp(2rem, 6vw, 4rem) 1rem; text-align: center; background: radial-gradient(ellipse at 50% 0%, #151515, #080808 65%); }
 .landing-banner p { margin-top: .75rem; }
 .landing-footer { border-top: 1px solid var(--landing-border); margin-top: clamp(3.75rem, 8vw, 6.5rem); padding: 2rem 0; color: var(--landing-muted); font-size: .8125rem; }

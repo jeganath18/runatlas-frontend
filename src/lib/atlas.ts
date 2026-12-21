@@ -24,7 +24,8 @@ export async function api<T>(path: string, body?: unknown, method = body === und
 
 const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')
 export function consoleDestination(next: string | null) {
-  return next && ['/dashboard','/deployments','/repositories','/pricing'].includes(next) ? next : '/repositories'
+  return next && (['/dashboard','/deployments','/repositories','/pricing'].includes(next) ||
+    /^\/deployments\/[a-z][a-z0-9-]{0,60}[a-z0-9]$/.test(next)) ? next : '/repositories'
 }
 
 export async function signIn() {

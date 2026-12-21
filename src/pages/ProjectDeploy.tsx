@@ -1,11 +1,12 @@
 import DomainForm from './DomainForm'
 import LiveLogs from './LiveLogs'
 import { useEffect, useState } from 'react'
-import { ExternalLink, Rocket, Loader2 } from 'lucide-react'
+import { ArrowUpRight, GitBranch, Rocket, Loader2, Terminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { api, hosted } from '@/lib/atlas'
+import { DeploymentStatus } from './DeploymentStatus'
 
 export type BuildStatus = {state:string,url?:string,error?:string,jobId?:string}
 export type Project = {
@@ -15,34 +16,39 @@ export type Project = {
   build?:BuildStatus|null
   term?:{plan:string,expiresAt:number|null}
   github:{repository:string,sha:string,private?:boolean}
-  deployment?:{url:string,serving:boolean,framework?:string,architecture?:string}|null
+  deployment?:{id?:string,url:string,serving:boolean,framework?:string,architecture?:string}|null
+  latestDeployment?:{status:string,createdAt:string}|null
 }
-type Job = {id:string,provider?:string,serving?:boolean,status:string,error?:string,failureStage?:string,url?:string,plan?:{framework:string,architecture:string,warnings?:string[],upgradeAdvice?:string[],placementReason?:string},createdAt:string}
+type Job = {id:string,provider?:string,active?:boolean,serving?:boolean,status:string,error?:string,failureStage?:string,url?:string,plan?:{framework:string,architecture:string,warnings?:string[],upgradeAdvice?:string[],placementReason?:string},createdAt:string}
 const finalStates=['RUNNING','FAILED','STOPPED']
 
 const message=(err:unknown)=>err instanceof Error?err.message:'runatlas request failed'
 
-export default function ProjectRow({project,onRemove}:{project:Project,onRemove?:(id:string)=>void}){
-  const [jobs,setJobs]=useState<Job[]>([])
+export default function ProjectDeploy({project,onRemove}:{project:Project,onRemove:(id:string)=>void}){
+  const [jobs,setJobs]=useState<Job[]>()
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
   const [packageToken,key]=useState('')
   const [build,setBuild]=useState(project.build)
-  const watching=build?.state==='waiting-merge'||build?.state==='waiting-build'
+  const watching=build?.state==='waiting-merge'||build?.state==='waiting-build'||build?.state==='preparing'
+  const deploymentOptions={packageToken:packageToken||undefined}
   async function propose(){
     if(!confirm('Create a build PR on '+project.github.repository+' and deploy after you merge it and the build succeeds?'))return
     setBusy(true);setError('')
     try{
-      setBuild(await api<BuildStatus>(endpoint+'/build-pr',{confirm:project.github.repository,healthPath:health,port:port?Number(port):undefined,packageToken:packageToken||undefined}))
+      setBuild(await api<BuildStatus>(endpoint+'/build-pr',{confirm:project.github.repository,...deploymentOptions}))
     }catch(e){setError(message(e))}
     finally{key('');setBusy(false)}
   }
-  const [health,setHealth]=useState('/')
-  const [port,setPort]=useState('')
   const endpoint='/projects/'+project.slug
-  const latest=jobs[0]
-  const active=jobs.find(j=>j.status==='RUNNING')
-  const pending=latest&&!finalStates.includes(latest.status)
+  const latest=jobs?.[0]
+  const latestStatus=latest?.status??project.latestDeployment?.status
+  const active=jobs?.find(j=>j.status==='RUNNING'&&j.active!==false)
+  const deployment=jobs===undefined?project.deployment:active?.url&&{
+    id:active.id,url:active.url,serving:active.serving!==false,
+    framework:active.plan?.framework,architecture:active.plan?.architecture
+  }
+  const pending=latestStatus&&!finalStates.includes(latestStatus)
   useEffect(()=>{
     let alive=true
     const refresh=()=>api<Job[]>(endpoint+'/deployments')
@@ -71,8 +77,8 @@ export default function ProjectRow({project,onRemove}:{project:Project,onRemove?
   async function run(stop=false){
     setBusy(true);setError('')
     try {
-      const j=await api<Job>(endpoint+(stop?'/stop':'/deployments'),stop?{}:{packageToken:packageToken||undefined,healthPath:health,port:port?Number(port):undefined})
-      setJobs(previous=>[j,...previous.filter(x=>x.id!==j.id)])
+      const j=await api<Job>(endpoint+(stop?'/stop':'/deployments'),stop?{}:deploymentOptions)
+      setJobs(previous=>[j,...(previous||[]).filter(x=>x.id!==j.id)])
     }catch(err){setError(message(err))}finally{key('');setBusy(false)}
   }
   async function remove(){
@@ -82,11 +88,45 @@ export default function ProjectRow({project,onRemove}:{project:Project,onRemove?
     catch(err){setError(message(err))}
     finally{setBusy(false)}
   }
-  return <Card className="p-5 space-y-4">
-    <div className="flex items-center justify-between gap-3 flex-wrap">
-      <div><h2 className="font-semibold">{project.slug}</h2>
-        <p className="text-sm text-muted-foreground break-all">{project.github.repository} · {project.github.sha.slice(0,8)}</p></div>
-      <span className={'text-xs font-mono '+(latest?.status==='FAILED'?'text-red-500':latest?.status==='RUNNING'?'text-emerald-500':'')}>{latest?.status==='RUNNING' && latest.serving===false?'UNAVAILABLE':latest?.status||'IMPORTED'}</span>
+  return <>
+    <header className="flex flex-wrap items-center justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="break-all text-3xl font-semibold tracking-tight md:text-4xl">{project.slug}</h1>
+        <a href={`https://github.com/${project.github.repository}`} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-2 break-all text-sm text-muted-foreground hover:underline">
+          <GitBranch size={15} className="shrink-0" aria-hidden="true"/>{project.github.repository}
+        </a>
+      </div>
+      {deployment?.serving&&<Button asChild><a href={deployment.url} target="_blank" rel="noreferrer">Open live app <ArrowUpRight className="ml-1.5" size={16} aria-hidden="true"/></a></Button>}
+    </header>
+    <Card className="grid gap-5 p-5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:p-7">
+      <div className="min-w-0 space-y-2">
+        <h2 className="text-sm font-medium text-muted-foreground">Production URL</h2>
+        {deployment?.serving?<a href={deployment.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 break-all text-lg font-semibold underline-offset-4 hover:underline">
+          {deployment.url}<ArrowUpRight size={18} className="shrink-0" aria-hidden="true"/>
+        </a>:<p className="text-lg font-semibold">{deployment?'Public route unavailable':'No live URL yet'}</p>}
+        {deployment&&<p className="text-sm text-muted-foreground">{[deployment.framework, deployment.architecture?.toUpperCase()].filter(Boolean).join(' · ')}</p>}
+      </div>
+      <div className="space-y-2 border-t pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">
+        <h2 className="text-sm font-medium text-muted-foreground">Container status</h2>
+        <DeploymentStatus status={deployment?'RUNNING':latestStatus} serving={deployment?.serving} build={build?.state} removing={project.removing}/>
+        {deployment&&latest&&latest.id!==deployment.id&&<span className="ml-2 inline-flex items-center gap-2 align-middle text-xs text-muted-foreground">
+          Latest attempt <DeploymentStatus status={latest.status}/>
+        </span>}
+      </div>
+    </Card>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className="min-w-0 space-y-5">
+    {hosted&&<Card className="space-y-3 p-5 md:p-6">
+      <h2 className="flex items-center gap-2 text-lg font-semibold"><Terminal size={18} aria-hidden="true"/>Runtime logs</h2>
+      {deployment?.id&&!project.removing
+        ?<LiveLogs key={deployment.id} projectEndpoint={endpoint}/>
+        :<p className="text-sm text-muted-foreground">Container output will appear here while an app is running.</p>}
+    </Card>}
+    <Card className="space-y-4 p-5 md:p-6">
+    <h2 className="text-lg font-semibold">Deploy and manage</h2>
+    <div className="flex flex-wrap items-center gap-3">
+      <Button disabled={busy||!!pending||watching||project.removing} onClick={()=>run()}>{pending?<Loader2 className="mr-2 animate-spin" size={16}/>:<Rocket size={16} className="mr-2"/>}{pending?'Deploying':latest?'Redeploy':'Deploy'}</Button>
+      {deployment&&<Button variant="outline" disabled={busy||!!pending||project.removing} onClick={()=>run(true)}>Stop</Button>}
     </div>
     {hosted&&<>
       <p className="text-sm">{project.term?.plan==='existing'?'Existing deployment':project.term?.expiresAt?project.term.plan+' · Expires '+new Date(project.term.expiresAt).toLocaleString():'Seven days from first successful deployment'} · <a className="underline" href="/pricing">Plans & UPI</a></p>
@@ -106,7 +146,7 @@ export default function ProjectRow({project,onRemove}:{project:Project,onRemove?
       <details className="text-sm space-y-3"><summary className="cursor-pointer">Configure GitHub Actions</summary>
         <p>Create a build PR and review it on GitHub. RunAtlas will deploy the merged commit after Actions publishes it.</p>
         <div className="flex flex-wrap items-center gap-3">
-          <Button disabled={busy||watching||pending||project.removing} onClick={propose}>Create build PR and auto-deploy</Button>
+          <Button disabled={busy||watching||!!pending||project.removing} onClick={propose}>Create build PR and auto-deploy</Button>
           <a href={`https://github.com/${project.github.repository}/actions`} target="_blank" rel="noreferrer" className="underline">Check GitHub Actions</a>
         </div>
       </details>
@@ -119,19 +159,25 @@ export default function ProjectRow({project,onRemove}:{project:Project,onRemove?
     {latest?.plan?.placementReason&&<p className="text-sm text-muted-foreground">{latest.plan.placementReason}</p>}
     {!!latest?.plan?.upgradeAdvice?.length&&<details className="text-sm text-muted-foreground"><summary className="cursor-pointer">Framework and ARM64 upgrade guidance</summary>{latest.plan.upgradeAdvice.map(tip=><p key={tip} className="mt-2">{tip}</p>)}<a className="mt-3 inline-block underline" href={'/repositories?upgrade='+encodeURIComponent(project.github.repository)+'&original='+encodeURIComponent(project.slug)}>Test an upgraded branch separately</a></details>}
     {latest?.plan?.warnings?.map(warning=><p key={warning} className="text-sm text-amber-600">{warning}</p>)}
-    {active?.url&&active.serving!==false&&<a target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-primary text-sm" href={active.url}>{active.url}<ExternalLink size={14}/></a>}
-    <div className="flex items-end gap-3 flex-wrap">
-      <label className="text-xs">Health path<Input className="mt-1 w-36" value={health} onChange={e=>setHealth(e.target.value)}/></label>
-      <label className="text-xs">Container port<Input className="mt-1 w-32" type="number" min={1} max={65535} placeholder="Auto" value={port} onChange={e=>setPort(e.target.value)}/></label>
-      <Button disabled={busy||pending||watching||project.removing} onClick={()=>run()}>{pending?<Loader2 className="animate-spin mr-2" size={16}/>:<Rocket size={16} className="mr-2"/>}{pending?'Deploying':latest?'Redeploy':'Deploy'}</Button>
-      {active&&<Button variant="outline" disabled={busy||pending||project.removing} onClick={()=>run(true)}>Stop</Button>}
-      {hosted&&onRemove&&<Button variant="outline" disabled={busy||pending} onClick={remove}>Remove project</Button>}
-    </div>
-    {hosted&&active&&!project.removing&&<LiveLogs key={active.id} projectEndpoint={endpoint}/>}
-    {hosted&&<DomainForm endpoint={endpoint+'/domains'}/>}
     {latest?.error&&<p className="text-sm text-red-500">{latest.failureStage} · {latest.error}</p>}
     {error&&<p role="alert" className="text-sm text-red-500">{error}</p>}
-    {!!jobs.length&&<details className="text-sm text-muted-foreground"><summary className="cursor-pointer">Deployment history ({jobs.length})</summary>{jobs.map(j=><p className="mt-2" key={j.id}>{new Date(j.createdAt).toLocaleString()} · {j.status} {j.error}</p>)}<a className="mt-3 inline-block underline" href={'/repositories?upgrade='+encodeURIComponent(project.github.repository)+'&original='+encodeURIComponent(project.slug)}>Test an upgraded branch separately</a></details>}
-  </Card>
+    {hosted&&<Button variant="outline" size="sm" disabled={busy||!!pending} onClick={remove}>Remove project</Button>}
+    </Card>
+    </div>
+    <aside className="min-w-0 space-y-5">
+      {hosted&&<Card className="p-5 md:p-6"><DomainForm endpoint={endpoint+'/domains'}/></Card>}
+      <Card className="p-5 md:p-6">
+        <h2 className="text-lg font-semibold">Deployment history</h2>
+        {jobs?.length?<ul className="mt-3 divide-y">{jobs.map(j=><li key={j.id} className="space-y-2 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <time dateTime={j.createdAt}>{new Date(j.createdAt).toLocaleString()}</time>
+            {j.status==='RUNNING'&&j.active===false?<span className="text-xs text-muted-foreground">Superseded</span>:<DeploymentStatus status={j.status} serving={j.serving}/>}
+          </div>
+          {j.error&&<p className="break-words text-xs text-muted-foreground">{j.error}</p>}
+        </li>)}</ul>:<p className="mt-2 text-sm text-muted-foreground">{jobs?'No deployment attempts yet.':'Loading deployments…'}</p>}
+      </Card>
+    </aside>
+    </div>
+  </>
 }
 

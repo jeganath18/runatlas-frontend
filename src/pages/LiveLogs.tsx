@@ -4,14 +4,12 @@ import { api } from '@/lib/atlas'
 const intervalMs = 5000
 
 export default function LiveLogs({projectEndpoint}:{projectEndpoint:string}) {
-  const [open,setOpen]=useState(false)
   const [output,setOutput]=useState<string>()
   const [error,setError]=useState('')
   const terminal=useRef<HTMLPreElement>(null)
   const follow=useRef(true)
 
   useEffect(()=>{
-    if(!open)return
     const controller=new AbortController()
     let timer:ReturnType<typeof setTimeout>|undefined
     let running=false
@@ -42,23 +40,22 @@ export default function LiveLogs({projectEndpoint}:{projectEndpoint:string}) {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange',visibilityChanged)
     }
-  },[open,projectEndpoint])
+  },[projectEndpoint])
 
   useEffect(()=>{
-    if(open&&follow.current&&terminal.current)terminal.current.scrollTop=terminal.current.scrollHeight
-  },[output,open])
+    if(follow.current&&terminal.current)terminal.current.scrollTop=terminal.current.scrollHeight
+  },[output])
 
-  return <details className="space-y-2 text-sm" onToggle={event=>setOpen(event.currentTarget.open)}>
-    <summary className="cursor-pointer">Live deployment logs</summary>
-    <p className="text-muted-foreground">Recent container output refreshes every 5 seconds while open. Build logs are in GitHub Actions.</p>
-    {error&&<p role="status" className="text-muted-foreground">{error} Retrying while this panel is open.</p>}
-    {open&&<pre ref={terminal} tabIndex={0} aria-label="Recent runtime output"
+  return <div className="space-y-3 text-sm">
+    <p className="text-muted-foreground">Container output refreshes every five seconds on this page. Build logs are in GitHub Actions.</p>
+    {error&&<p role="status" className="text-muted-foreground">{error} Retrying…</p>}
+    <pre ref={terminal} tabIndex={0} aria-label="Recent runtime output"
       onScroll={event=>{
         const view=event.currentTarget
         follow.current=view.scrollHeight-view.scrollTop-view.clientHeight<24
       }}
-      className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded border bg-muted p-3">
+      className="min-h-36 max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-lg border bg-black p-4 font-mono text-xs leading-relaxed text-zinc-100">
       {output||(output===''?'No runtime output yet.':error?'Waiting to reconnect…':'Loading runtime logs…')}
-    </pre>}
-  </details>
+    </pre>
+  </div>
 }

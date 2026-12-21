@@ -4,6 +4,7 @@ import { ArrowRight, Box, Check, Github, Globe, Play, RotateCcw } from "lucide-r
 import { api, hosted } from "@/lib/atlas";
 import { frameworkGroups } from "@/lib/frameworks";
 import { defaultPrices, monthlyPrice, suggestedPricingRegion, type MonthlyPrices, type PricingRegion } from "@/lib/pricing";
+import { IncludedServices } from "./PricingDetails";
 import "./landing.css";
 
 const consoleOrigin = hosted ? "https://app.runatlas.tech" : "";
@@ -92,9 +93,9 @@ export default function Index() {
   }, []);
 
   const tiers = [
-    { name: "Free Trial", price: "₹0", period: "/ 7 Days", copy: "1 active app. A fresh 7-day trial starts the moment each repo goes live. No payment required. Custom domains + HTTPS included.", label: "Start Free", href: consolePath },
-    { name: "Monthly", price: region ? monthlyPrice(plan, region) : `${monthlyPrice(plan, "india")} / ${monthlyPrice(plan, "international")}`, period: "/ month", copy: "Up to 3 active apps for one calendar month. UPI checkout in India. Contact us for international payment. Custom domains + HTTPS included.", label: "View Checkout", href: consoleOrigin + "/pricing" },
-    { name: "Bulk", price: "Custom Scale", period: "", copy: "Need 4+ containers or higher capacity? Custom allocation for teams and heavy workloads.", label: "Contact Us", href: `mailto:${plan?.contact || "jeganathb2004@gmail.com"}?subject=runatlas%20bulk%20hosting` },
+    { name: "Free Trial", price: "₹0", period: "/ 7 days", features: ["1 active app", "Trial starts at the repo’s first successful launch", "No payment required"], label: "Start Free", href: consolePath },
+    { name: "Monthly", price: region ? monthlyPrice(plan, region) : `${monthlyPrice(plan, "india")} / ${monthlyPrice(plan, "international")}`, period: "/ month", features: ["Up to 3 active apps", "One calendar month from payment approval", "UPI in India · Contact us for international payments"], label: "View Checkout", href: consoleOrigin + "/pricing" },
+    { name: "Bulk", price: "Custom", period: "", features: ["4+ containers", "Higher capacity by arrangement"], label: "Contact Us", href: `mailto:${plan?.contact || "jeganathb2004@gmail.com"}?subject=runatlas%20bulk%20hosting` },
   ];
 
   return <div className="landing">
@@ -145,15 +146,19 @@ export default function Index() {
       </section>
       <section id="pricing" className="landing-shell landing-section">
         <h2>Simple, Transparent Compute</h2>
-        <p className="spec-note">256 MiB RAM · 0.33 vCPU per container · Auto-cleanup at expiry</p>
-        <div className="landing-cards">
-          {tiers.map(({ name, price, period, copy, label, href }, index) => <RevealCard key={name} order={index}>
+        <p className="spec-note">Start with one app for seven days or run up to three on the monthly plan.</p>
+        <div className="landing-cards landing-pricing">
+          {tiers.map(({ name, price, period, features, label, href }, index) => <RevealCard key={name} order={index}>
             <h3 className="tier-name">{name}</h3>
             <p className="tier-price">{price} <span>{period}</span></p>
-            <p>{copy}</p>
             <Action href={href} primary={index === 1} arrow>{label}</Action>
+            <ul className="space-y-2 border-t border-white/10 pt-4 text-sm text-zinc-300">
+              {features.map(feature=><li key={feature} className="flex gap-2"><span aria-hidden="true">✓</span>{feature}</li>)}
+            </ul>
           </RevealCard>)}
         </div>
+        <IncludedServices/>
+        <a href="/compare/#pricing" className="mt-4 inline-flex items-center gap-2 text-sm underline underline-offset-4">Compare prices with Vercel, Render, Railway, and Fly.io <ArrowRight size={14} aria-hidden="true"/></a>
       </section>
       <section className="landing-shell landing-section">
         <div className="landing-banner">

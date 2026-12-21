@@ -20,6 +20,7 @@ export default function App(){
     {['dashboard','repositories','deployments'].map(page=>
       <Route key={page} path={'/'+page} element={<Workspace key={page} page={page}/>}/>
     )}
+    <Route path="/deployments/:slug" element={<Workspace key="project" page="project"/>}/>
     <Route path="/pricing" element={hosted?<Billing/>:<Pro/>}/>
     <Route path="/docs" element={hosted?<HostedGuide/>:<Docs/>}/>
     <Route path="*" element={<NotFound/>}/>
