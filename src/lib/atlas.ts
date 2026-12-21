@@ -1,11 +1,12 @@
 export const hosted = import.meta.env.SSR || ['runatlas.tech','app.runatlas.tech'].includes(location.hostname)
 export const apiBase = hosted ? 'https://api.runatlas.tech' : 'http://127.0.0.1:5001'
 
-export async function api<T>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
+export async function api<T>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST', signal?: AbortSignal): Promise<T> {
   const publicRequest = path === '/plans' || path.startsWith('/auth/github/')
   const token = publicRequest ? null : sessionStorage.getItem('atlas')
   const response = await fetch(apiBase + path, {
     method,
+    signal,
     credentials: hosted && path !== '/plans' ? 'include' : 'omit',
     headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: 'Bearer ' + token } : {}) },
     body: JSON.stringify(body),

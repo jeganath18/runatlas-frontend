@@ -1,4 +1,5 @@
 import DomainForm from './DomainForm'
+import LiveLogs from './LiveLogs'
 import { useEffect, useState } from 'react'
 import { ExternalLink, Rocket, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -14,7 +15,7 @@ export type Project = {
   github:{repository:string,sha:string,private?:boolean}
   deployment?:{url:string,serving:boolean,framework?:string,architecture?:string}|null
 }
-type Job = {id:string,provider?:string,serving?:boolean,region?:string,nodeHourlyUSD?:number,status:string,error?:string,failureStage?:string,url?:string,plan?:{framework:string,architecture:string,warnings?:string[],upgradeAdvice?:string[],placementReason?:string},createdAt:string}
+type Job = {id:string,provider?:string,serving?:boolean,status:string,error?:string,failureStage?:string,url?:string,plan?:{framework:string,architecture:string,warnings?:string[],upgradeAdvice?:string[],placementReason?:string},createdAt:string}
 const finalStates=['RUNNING','FAILED','STOPPED']
 
 const message=(err:unknown)=>err instanceof Error?err.message:'runatlas request failed'
@@ -25,9 +26,6 @@ export default function ProjectRow({project,onRemove}:{project:Project,onRemove?
   const [busy,setBusy]=useState(false)
   const [packageToken,key]=useState('')
   const [pr,show]=useState('')
-  const [logs,setLogs]=useState<{id:string,output:string}>()
-  const [logsBusy,setLogsBusy]=useState(false)
-  const [logsError,setLogsError]=useState('')
   async function propose(){
     if(!confirm('Open a build pull request on '+project.github.repository+'? This creates a branch and may trigger repository checks. Review before merging.'))return
     setBusy(true);setError('')
@@ -62,13 +60,6 @@ export default function ProjectRow({project,onRemove}:{project:Project,onRemove?
     catch(err){setError(message(err))}
     finally{setBusy(false)}
   }
-  async function readLogs(){
-    if(!active)return
-    setLogsBusy(true);setLogsError('')
-    try{const {output}=await api<{output:string}>(endpoint+'/logs');setLogs({id:active.id,output})}
-    catch(err){setLogsError(message(err))}
-    finally{setLogsBusy(false)}
-  }
   return <Card className="p-5 space-y-4">
     <div className="flex items-center justify-between gap-3 flex-wrap">
       <div><h2 className="font-semibold">{project.slug}</h2>
@@ -91,7 +82,6 @@ export default function ProjectRow({project,onRemove}:{project:Project,onRemove?
       </details>
     </>}
     {latest?.plan&&<p className="text-sm">{latest.plan.framework || 'Dockerfile'} · {latest.plan.architecture}{latest.provider?' · '+latest.provider:''}</p>}
-    {latest?.region&&<p className="text-xs text-muted-foreground">{latest.region} · Estimated whole node rate ${latest.nodeHourlyUSD}/hour</p>}
     {latest?.plan?.placementReason&&<p className="text-sm text-muted-foreground">{latest.plan.placementReason}</p>}
     {!!latest?.plan?.upgradeAdvice?.length&&<details className="text-sm text-muted-foreground"><summary className="cursor-pointer">Framework and ARM64 upgrade guidance</summary>{latest.plan.upgradeAdvice.map(tip=><p key={tip} className="mt-2">{tip}</p>)}<a className="mt-3 inline-block underline" href={'/repositories?upgrade='+encodeURIComponent(project.github.repository)+'&original='+encodeURIComponent(project.slug)}>Test an upgraded branch separately</a></details>}
     {latest?.plan?.warnings?.map(warning=><p key={warning} className="text-sm text-amber-600">{warning}</p>)}
@@ -103,13 +93,7 @@ export default function ProjectRow({project,onRemove}:{project:Project,onRemove?
       {active&&<Button variant="outline" disabled={busy||pending||project.removing} onClick={()=>run(true)}>Stop</Button>}
       {hosted&&onRemove&&<Button variant="outline" disabled={busy||pending} onClick={remove}>Remove project</Button>}
     </div>
-    {hosted&&active&&active.serving!==false&&!project.removing&&<details className="space-y-3 text-sm">
-      <summary className="cursor-pointer">Runtime logs</summary>
-      <p className="text-muted-foreground">Recent output from the running container. Build logs are in GitHub Actions.</p>
-      <Button variant="outline" disabled={logsBusy} onClick={readLogs}>{logsBusy?'Loading…':logs?.id===active.id?'Refresh logs':'Load logs'}</Button>
-      {logsError&&<p role="alert">{logsError}</p>}
-      {logs&&logs.id===active.id&&<pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded border bg-muted p-3">{logs.output||'No runtime output yet.'}</pre>}
-    </details>}
+    {hosted&&active&&!project.removing&&<LiveLogs key={active.id} projectEndpoint={endpoint}/>}
     {hosted&&<DomainForm endpoint={endpoint+'/domains'}/>}
     {latest?.error&&<p className="text-sm text-red-500">{latest.failureStage} · {latest.error}</p>}
     {error&&<p role="alert" className="text-sm text-red-500">{error}</p>}
