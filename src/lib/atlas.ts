@@ -1,16 +1,18 @@
 export const hosted = import.meta.env.SSR || ['runatlas.tech','app.runatlas.tech'].includes(location.hostname)
 export const apiBase = hosted ? 'https://api.runatlas.tech' : 'http://127.0.0.1:5001'
 
-export async function api<T>(path: string, body?: unknown): Promise<T> {
-  const token = sessionStorage.getItem('atlas')
+export async function api<T>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
+  const publicRequest = path === '/plans' || path.startsWith('/auth/github/')
+  const token = publicRequest ? null : sessionStorage.getItem('atlas')
   const response = await fetch(apiBase + path, {
-    method: body === undefined ? 'GET' : 'POST',
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    method,
+    credentials: hosted && path !== '/plans' ? 'include' : 'omit',
+    headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: 'Bearer ' + token } : {}) },
     body: JSON.stringify(body),
   })
-  if (response.status === 401 && token) {
+  if (response.status === 401 && !publicRequest) {
     sessionStorage.removeItem('atlas')
-    location.replace('/login')
+    if (location.pathname !== '/login') location.replace('/login?next=' + encodeURIComponent(location.pathname))
   }
   if (!response.ok) {
     const result = await response.json().catch(() => null)
@@ -20,13 +22,20 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
 }
 
 const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')
+export function consoleDestination(next: string | null) {
+  return next && ['/dashboard','/deployments','/repositories','/pricing'].includes(next) ? next : '/repositories'
+}
+
 export async function signIn(privateAccess: boolean, workflow=false) {
   const verifier = encode(crypto.getRandomValues(new Uint8Array(32)))
   const challenge = encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))))
   sessionStorage.setItem('verifier',verifier)
+  sessionStorage.setItem('atlas_next',consoleDestination(new URLSearchParams(location.search).get('next')))
   location.assign(apiBase + '/auth/github/start?challenge=' + challenge + '&access=' + (workflow ? 'workflow' : privateAccess ? 'private' : 'public'))
 }
 
 export async function signOut() {
-  try { await api('/logout',{}) } finally { sessionStorage.clear(); location.replace('/') }
+  await api('/logout',{})
+  sessionStorage.removeItem('atlas')
+  location.replace('/login')
 }

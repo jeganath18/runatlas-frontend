@@ -38,7 +38,7 @@ export default function Workspace({page}:{page:string}){
       {error&&<p role="alert" className="text-red-500">{error}</p>}
       {loading?<Loader2 className="animate-spin"/>:browse?<>
         <Repositories repos={repos} number={number} setNumber={setNumber}/>
-      </>:<Deployments projects={projects} overview={page==="dashboard"} failed={!!error}/>}
+      </>:<Deployments projects={projects} overview={page==="dashboard"} failed={!!error} onRemove={id=>setProjects(current=>current.filter(project=>project.id!==id))}/>}
     </div>
   </ConsoleLayout>
 }

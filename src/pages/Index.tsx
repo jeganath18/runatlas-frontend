@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Box, Check, Github, Globe, Play, RotateCcw } from "lucide-react";
 import { api, hosted } from "@/lib/atlas";
 import { frameworkGroups } from "@/lib/frameworks";
+import { defaultPrices, monthlyPrice, suggestedPricingRegion, type MonthlyPrices, type PricingRegion } from "@/lib/pricing";
 import "./landing.css";
 
 const consoleOrigin = hosted ? "https://app.runatlas.tech" : "";
@@ -83,14 +84,16 @@ function RevealCard({ children, order }: { children: ReactNode; order: number })
 }
 
 export default function Index() {
-  const [plan, setPlan] = useState<{ amount: number; contact: string }>();
+  const [plan, setPlan] = useState<MonthlyPrices>(defaultPrices);
+  const [region, setRegion] = useState<PricingRegion>();
   useEffect(() => {
-    if (hosted) api<{ amount: number; contact: string }>("/plans").then(setPlan).catch(() => {});
+    setRegion(suggestedPricingRegion());
+    if (hosted) api<MonthlyPrices>("/plans").then(setPlan).catch(() => {});
   }, []);
 
   const tiers = [
     { name: "Free Trial", price: "₹0", period: "/ 7 Days", copy: "1 active app. A fresh 7-day trial starts the moment each repo goes live. No payment required. Custom domains + HTTPS included.", label: "Start Free", href: consolePath },
-    { name: "Monthly", price: plan?.amount ? `₹${plan.amount.toLocaleString("en-IN")}` : "Pro Tier", period: plan?.amount ? "/ month" : "", copy: "Up to 3 active apps for one calendar month. Renew manually via UPI. Custom domains + HTTPS included.", label: "View Checkout", href: consoleOrigin + "/pricing" },
+    { name: "Monthly", price: region ? monthlyPrice(plan, region) : `${monthlyPrice(plan, "india")} / ${monthlyPrice(plan, "international")}`, period: "/ month", copy: "Up to 3 active apps for one calendar month. UPI checkout in India. Contact us for international payment. Custom domains + HTTPS included.", label: "View Checkout", href: consoleOrigin + "/pricing" },
     { name: "Bulk", price: "Custom Scale", period: "", copy: "Need 4+ containers or higher capacity? Custom allocation for teams and heavy workloads.", label: "Contact Us", href: `mailto:${plan?.contact || "jeganathb2004@gmail.com"}?subject=runatlas%20bulk%20hosting` },
   ];
 

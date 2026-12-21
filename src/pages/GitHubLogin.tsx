@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Github, ArrowLeft, LockKeyhole } from 'lucide-react'
-import { api, signIn, hosted } from '@/lib/atlas'
+import { api, signIn, hosted, consoleDestination } from '@/lib/atlas'
 import { Button } from '@/components/ui/button'
 
 export default function GitHubLogin(){
@@ -14,12 +14,15 @@ export default function GitHubLogin(){
       const verifier=sessionStorage.getItem('verifier')
       sessionStorage.removeItem('verifier')
       setBusy(true)
-      api<{token:string}>('/auth/github/exchange',{code,verifier}).then(({token})=>{
-        sessionStorage.setItem('atlas',token)
-        location.replace('/repositories')
+      const destination=consoleDestination(sessionStorage.getItem('atlas_next'))
+      sessionStorage.removeItem('atlas_next')
+      api<{token?:string}>('/auth/github/exchange',{code,verifier}).then(({token})=>{
+        if(token)sessionStorage.setItem('atlas',token)
+        else sessionStorage.removeItem('atlas')
+        location.replace(destination)
       }).catch(()=>{setError('This sign-in expired. Try again.');setBusy(false)})
     }
-    const refresh=()=>api<{configured:boolean}>('/auth/github/status').then(r=>{setReady(r.configured);setError('')}).catch(()=>setError('runatlas API is unavailable. Retrying…'))
+    const refresh=()=>api<{configured:boolean}>('/auth/github/status').then(r=>setReady(r.configured)).catch(()=>setReady(false))
     refresh()
     const id=setInterval(refresh,5000)
     return ()=>clearInterval(id)

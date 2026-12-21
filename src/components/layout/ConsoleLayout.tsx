@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import {
@@ -29,6 +29,7 @@ type ConsoleLayoutProps = {
 
 export function ConsoleLayout({ name, email, plan, children }: ConsoleLayoutProps) {
   const location = useLocation();
+  const [signOutError, setSignOutError] = useState(false);
   // const { user, signOut } = useAuth();
 
   return (
@@ -69,21 +70,16 @@ export function ConsoleLayout({ name, email, plan, children }: ConsoleLayoutProp
             <div className="mb-3 flex items-center justify-between">
               <div className="truncate text-sm text-sidebar-foreground">
                 <div className="flex items-center justify-between gap-2">
-                  <button className="mr-3 text-xs underline" onClick={signOut}>Sign out</button>
+                  <button className="mr-3 text-xs underline" onClick={()=>{
+                    setSignOutError(false);
+                    void signOut().catch(()=>setSignOutError(true));
+                  }}>Sign out</button>
                   {name}
                 </div>
               </div>
               <ThemeToggle />
             </div>
-            {/* <Button
-              variant="ghost"
-              size="sm"
-              onClick={signOut}
-              className="w-full justify-start gap-2 text-sidebar-foreground hover:text-sidebar-accent-foreground"
-            >
-              <LogOut className="h-4 w-4" />
-              Sign out
-            </Button> */}
+            {signOutError&&<p role="alert" className="text-xs">Could not sign out. Try again.</p>}
           </div>
         </div>
       </aside>

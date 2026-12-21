@@ -6,18 +6,21 @@ import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { api, hosted } from '@/lib/atlas'
 
-export type Project = {id:string,slug:string,term?:{plan:string,expiresAt:number|null},github:{repository:string,sha:string,private?:boolean}}
+export type Project = {id:string,slug:string,removing?:boolean,term?:{plan:string,expiresAt:number|null},github:{repository:string,sha:string,private?:boolean}}
 type Job = {id:string,provider?:string,serving?:boolean,region?:string,nodeHourlyUSD?:number,status:string,error?:string,failureStage?:string,url?:string,plan?:{framework:string,architecture:string,warnings?:string[],upgradeAdvice?:string[],placementReason?:string},createdAt:string}
 const finalStates=['RUNNING','FAILED','STOPPED']
 
 const message=(err:unknown)=>err instanceof Error?err.message:'runatlas request failed'
 
-export default function ProjectRow({project}:{project:Project}){
+export default function ProjectRow({project,onRemove}:{project:Project,onRemove?:(id:string)=>void}){
   const [jobs,setJobs]=useState<Job[]>([])
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
   const [packageToken,key]=useState('')
   const [pr,show]=useState('')
+  const [logs,setLogs]=useState<{id:string,output:string}>()
+  const [logsBusy,setLogsBusy]=useState(false)
+  const [logsError,setLogsError]=useState('')
   async function propose(){
     if(!confirm('Open a build pull request on '+project.github.repository+'? This creates a branch and may trigger repository checks. Review before merging.'))return
     setBusy(true);setError('')
@@ -44,6 +47,20 @@ export default function ProjectRow({project}:{project:Project}){
       const j=await api<Job>(endpoint+(stop?'/stop':'/deployments'),stop?{}:{packageToken:packageToken||undefined,healthPath:health,port:port?Number(port):undefined})
       setJobs(previous=>[j,...previous.filter(x=>x.id!==j.id)])
     }catch(err){setError(message(err))}finally{key('');setBusy(false)}
+  }
+  async function remove(){
+    if(!window.confirm(`Remove ${project.slug}? This stops the app and deletes its RunAtlas deployment history and domain mappings. Your GitHub repository and packages stay in your account.`))return
+    setBusy(true);setError('')
+    try{await api(endpoint,{confirm:project.slug},'DELETE');onRemove?.(project.id)}
+    catch(err){setError(message(err))}
+    finally{setBusy(false)}
+  }
+  async function readLogs(){
+    if(!active)return
+    setLogsBusy(true);setLogsError('')
+    try{const {output}=await api<{output:string}>(endpoint+'/logs');setLogs({id:active.id,output})}
+    catch(err){setLogsError(message(err))}
+    finally{setLogsBusy(false)}
   }
   return <Card className="p-5 space-y-4">
     <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -75,9 +92,17 @@ export default function ProjectRow({project}:{project:Project}){
     <div className="flex items-end gap-3 flex-wrap">
       <label className="text-xs">Health path<Input className="mt-1 w-36" value={health} onChange={e=>setHealth(e.target.value)}/></label>
       <label className="text-xs">Container port<Input className="mt-1 w-32" type="number" min={1} max={65535} placeholder="Auto" value={port} onChange={e=>setPort(e.target.value)}/></label>
-      <Button disabled={busy||pending} onClick={()=>run()}>{pending?<Loader2 className="animate-spin mr-2" size={16}/>:<Rocket size={16} className="mr-2"/>}{pending?'Deploying':latest?'Redeploy':'Deploy'}</Button>
-      {active&&<Button variant="outline" disabled={busy||pending} onClick={()=>run(true)}>Stop</Button>}
+      <Button disabled={busy||pending||project.removing} onClick={()=>run()}>{pending?<Loader2 className="animate-spin mr-2" size={16}/>:<Rocket size={16} className="mr-2"/>}{pending?'Deploying':latest?'Redeploy':'Deploy'}</Button>
+      {active&&<Button variant="outline" disabled={busy||pending||project.removing} onClick={()=>run(true)}>Stop</Button>}
+      {hosted&&onRemove&&<Button variant="outline" disabled={busy||pending} onClick={remove}>Remove project</Button>}
     </div>
+    {hosted&&active&&active.serving!==false&&!project.removing&&<details className="space-y-3 text-sm">
+      <summary className="cursor-pointer">Runtime logs</summary>
+      <p className="text-muted-foreground">Recent output from the running container. Build logs are in GitHub Actions.</p>
+      <Button variant="outline" disabled={logsBusy} onClick={readLogs}>{logsBusy?'Loading…':logs?.id===active.id?'Refresh logs':'Load logs'}</Button>
+      {logsError&&<p role="alert">{logsError}</p>}
+      {logs&&logs.id===active.id&&<pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded border bg-muted p-3">{logs.output||'No runtime output yet.'}</pre>}
+    </details>}
     {hosted&&<DomainForm endpoint={endpoint+'/domains'}/>}
     {latest?.error&&<p className="text-sm text-red-500">{latest.failureStage} · {latest.error}</p>}
     {error&&<p role="alert" className="text-sm text-red-500">{error}</p>}
