@@ -17,6 +17,12 @@ export default function Workspace({page}:{page:string}){
   const [projects,setProjects]=useState<Project[]>([])
   const [number,setNumber]=useState(1)
   const [error,setError]=useState('')
+  const [notice,setNotice]=useState('')
+  useEffect(()=>{
+    if(page!=='deployments')return
+    const message=sessionStorage.getItem('atlas_import_message')
+    if(message){sessionStorage.removeItem('atlas_import_message');setNotice(message)}
+  },[page])
   const [loading,setLoading]=useState(true)
   const browse=page==='repositories'
   const overview=page==='dashboard'
@@ -36,11 +42,12 @@ export default function Workspace({page}:{page:string}){
       <header className="flex justify-between flex-wrap gap-4 items-center">
         <div><h1 className="text-3xl font-semibold tracking-tight capitalize">{page}</h1>
           <p className="text-muted-foreground mt-1 text-sm">{me?.account.login} · {me?.privateAccess?'Public and private repositories':'Public repositories'}</p></div>
-        {browse?<Button asChild variant="outline"><Link to="/login">Change access</Link></Button>:<Button asChild><Link to="/repositories">Import repository</Link></Button>}
+        {browse?<Button asChild variant="outline"><Link to="/login?next=%2Frepositories">Reconnect GitHub</Link></Button>:<Button asChild><Link to="/repositories">Import repository</Link></Button>}
       </header>
+      {notice&&<p role="status" className="rounded border p-3 text-sm">{notice}</p>}
       {error&&<p role="alert" className="text-red-500">{error}</p>}
       {loading?<Loader2 className="animate-spin"/>:browse?<>
-        <Repositories repos={repos} number={number} setNumber={setNumber}/>
+        <Repositories workflowAccess={!!me?.workflowAccess} repos={repos} number={number} setNumber={setNumber}/>
       </>:overview?(me&&<Overview projects={projects} account={me}/>)
         :<Deployments projects={projects} failed={!!error} onRemove={id=>setProjects(current=>current.filter(project=>project.id!==id))}/>}
     </div>

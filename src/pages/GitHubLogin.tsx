@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Github, ArrowLeft, LockKeyhole } from 'lucide-react'
+import { Github, ArrowLeft } from 'lucide-react'
 import { api, signIn, hosted, consoleDestination } from '@/lib/atlas'
 import { Button } from '@/components/ui/button'
 
@@ -34,14 +34,12 @@ export default function GitHubLogin(){
         <img src="/runatlas-white.png" alt="runatlas" className="h-10 mb-8"/>
         <h1 className="text-3xl font-semibold tracking-tight">Sign in to runatlas</h1>
         <p className="text-sm text-zinc-400 mt-3 mb-7">Choose which repositories you want to deploy.</p>
-        {hosted&&<p className="mb-4 text-sm text-blue-200">Start free for seven days per app. Private repositories require separate GitHub permission.</p>}
         {location.search.includes('access=invite')&&<p role="alert" className="mb-4">This GitHub account is not on the early access list.</p>}
-        <Button disabled={!ready||busy} onClick={()=>signIn(false)} className="w-full bg-white text-black hover:bg-zinc-200"><Github className="mr-2 h-4 w-4"/> {busy?'Signing in…':'Continue with GitHub'}</Button>
-        <p className="text-xs mt-2 text-zinc-400">Public repositories only</p>
-        <Button disabled={!ready||busy} onClick={()=>signIn(true)} variant="outline" className="mt-6 w-full bg-transparent border-white/20"><LockKeyhole className="mr-2 h-4 w-4"/>Include private repositories</Button>
-        <p className="text-xs leading-5 mt-2 text-zinc-400">GitHub grants read and write access with the repo scope. Use this to import your own private repositories.</p>
-        {hosted&&<><Button disabled={!ready||busy} onClick={()=>signIn(true,true)} variant="outline" className="mt-5 w-full bg-transparent">Enable build pull requests</Button>
-        <p className="mt-2 text-xs text-zinc-400">Requests repo and workflow write access. You choose whether to create and merge the workflow PR.</p></>}
+        {location.search.includes('access=permissions')&&<p role="alert" className="mb-4">GitHub did not grant repository and workflow access. Sign in again and review the permissions.</p>}
+        <Button disabled={!ready||busy} onClick={()=>{setError('');void signIn().catch(()=>setError('Could not start GitHub sign-in. Try again.'))}} className="w-full bg-white text-black hover:bg-zinc-200"><Github className="mr-2 h-4 w-4"/> {busy?'Signing in…':'Continue with GitHub'}</Button>
+        <p className="mt-3 text-sm leading-relaxed text-zinc-400">{hosted
+          ? 'GitHub will ask for read and write access to repositories and workflows. RunAtlas opens build pull requests on repos you import. You review and merge each pull request on GitHub.'
+          : 'GitHub will ask for repository access so RunAtlas can import your public and private repositories.'}</p>
         {ready===false&&<p className="mt-6 text-sm text-amber-200 bg-amber-500/10 p-4 rounded-lg">GitHub login is being configured. This page checks automatically.</p>}
         {error&&<p role="alert" className="mt-4 text-red-400">{error}</p>}
       </section>

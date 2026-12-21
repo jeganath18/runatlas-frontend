@@ -6,6 +6,7 @@ import type { Project } from './ProjectDeploy'
 export type Account = {
   account: { login: string }
   privateAccess: boolean
+  workflowAccess?: boolean
   plan: 'free' | 'monthly'
   paidUntil: number | null
   activeLimit: number | null

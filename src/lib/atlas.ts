@@ -27,12 +27,12 @@ export function consoleDestination(next: string | null) {
   return next && ['/dashboard','/deployments','/repositories','/pricing'].includes(next) ? next : '/repositories'
 }
 
-export async function signIn(privateAccess: boolean, workflow=false) {
+export async function signIn() {
   const verifier = encode(crypto.getRandomValues(new Uint8Array(32)))
   const challenge = encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))))
   sessionStorage.setItem('verifier',verifier)
   sessionStorage.setItem('atlas_next',consoleDestination(new URLSearchParams(location.search).get('next')))
-  location.assign(apiBase + '/auth/github/start?challenge=' + challenge + '&access=' + (workflow ? 'workflow' : privateAccess ? 'private' : 'public'))
+  location.assign(apiBase + '/auth/github/start?challenge=' + challenge + '&access=' + (hosted ? 'workflow' : 'private'))
 }
 
 export async function signOut() {
