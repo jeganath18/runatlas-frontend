@@ -1,0 +1,21 @@
+export default function HostedGuide(){
+  return <main className="bg-black text-zinc-100 min-h-screen px-6 py-16"><article className="mx-auto max-w-2xl space-y-7 leading-7">
+    <a href="/" className="text-white">← runatlas</a>
+    <h1 className="text-4xl font-semibold">Your first deployment</h1>
+    <p>Use a GitHub repository you own. Choose private access on login to list private repositories. Private images require a temporary classic read:packages token when deploying. Never include credentials in a container image.</p>
+    <h2 className="text-xl font-semibold">1. Publish from GitHub Actions</h2>
+    <p>Use Configure GitHub Actions on the deployment card to propose a build workflow. Alternatively use the <a className="underline" href="https://github.com/jeganath18/portfolio/blob/main/.github/workflows/atlas-deploy.yml">portfolio workflow</a> as a reference along with its helper scripts. Adapt the image name, HTTP check and port for your project. Include a Dockerfile with EXPOSE and set the image label <code>org.opencontainers.image.revision</code> to the full commit SHA.</p>
+    <pre className="overflow-auto rounded-lg bg-zinc-900 p-4 text-sm">ghcr.io/owner/atlas-repo:commit-arm64</pre>
+    <p>Replace owner and repo with lowercase GitHub names and commit with the full SHA. Use the amd64 suffix for x86. ARM64 is preferred. Emulation is best effort.</p>
+    <h2 className="text-xl font-semibold">2. Import and deploy</h2>
+    <p>Sign in and select your repository. Import the default branch, choose a unique slug, then deploy. runatlas checks the pinned image and HTTP health before routing traffic. Redeploy uses the latest default branch after its build succeeds.</p>
+    <h2 className="text-xl font-semibold">3. Connect your domain</h2>
+    <p>Open Custom domain on the deployment. Add both records shown in the console using DNS-only mode, then verify ownership. Keep the TXT record in place. The first HTTPS request can take a moment while a certificate is issued.</p>
+    <p>Free access lasts seven days per repository with one active app. The monthly plan includes three active apps. At expiry, hosted applications and domain mappings are deleted. Applications run without outbound network access or persistent storage. GitHub usage is subject to your own plan.</p>
+    <h2 className="text-xl font-semibold">Container hosting on AWS Graviton in Mumbai</h2>
+    <p>runatlas runs Docker containers on AWS EC2 Graviton in Mumbai. GitHub Actions builds the image in your GitHub account, and runatlas pulls it from GitHub Container Registry (GHCR). This works well for static sites and HTTP services that can run without persistent storage or outbound network access.</p>
+    <h2 className="text-xl font-semibold">Comparing runatlas and Vercel for GitHub deployments?</h2>
+    <p><a className="underline" href="https://vercel.com/docs/git">Vercel offers Git deployments with branch previews</a>. Choose runatlas if your workflow publishes a Docker image to GHCR and you want to run that image on ARM64 compute in Mumbai. The service checks container health before routing HTTPS traffic.</p>
+    <a className="inline-block rounded-lg bg-white px-5 py-3 text-black" href="/login">Sign in with GitHub</a>
+  </article></main>
+}
