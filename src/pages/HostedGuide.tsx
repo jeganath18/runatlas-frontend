@@ -26,8 +26,8 @@ export default function HostedGuide(){
     <p>Free access lasts seven days per repository with one active app. The monthly plan includes three active apps. At expiry, hosted applications and domain mappings are deleted. Applications run without outbound network access or persistent storage. GitHub usage is subject to your own plan.</p>
     <h2 className="text-xl font-semibold">Container hosting on AWS Graviton in Mumbai</h2>
     <p>runatlas runs Docker containers on AWS EC2 Graviton in Mumbai. GitHub Actions builds the image in your GitHub account, and runatlas pulls it from GitHub Container Registry (GHCR). This works well for static sites and HTTP services that can run without persistent storage or outbound network access.</p>
-    <h2 className="text-xl font-semibold">Comparing runatlas and Vercel for GitHub deployments?</h2>
-    <p><a className="underline" href="https://vercel.com/docs/git">Vercel offers Git deployments with branch previews</a>. Choose runatlas if your workflow publishes a Docker image to GHCR and you want to run that image on ARM64 compute in Mumbai. The service checks container health before routing HTTPS traffic.</p>
+    <h2 className="text-xl font-semibold">Choosing a deployment platform</h2>
+    <p><a className="underline" href="/compare/">Compare runatlas with Vercel, Render, Railway, and Fly.io</a> for GitHub and Docker deployment workflows, including what to check before moving an application.</p>
     <a className="inline-block rounded-lg bg-white px-5 py-3 text-black" href="/login">Sign in with GitHub</a>
   </article></main>
 }

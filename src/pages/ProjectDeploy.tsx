@@ -6,7 +6,14 @@ import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { api, hosted } from '@/lib/atlas'
 
-export type Project = {id:string,slug:string,removing?:boolean,term?:{plan:string,expiresAt:number|null},github:{repository:string,sha:string,private?:boolean}}
+export type Project = {
+  id:string
+  slug:string
+  removing?:boolean
+  term?:{plan:string,expiresAt:number|null}
+  github:{repository:string,sha:string,private?:boolean}
+  deployment?:{url:string,serving:boolean,framework?:string,architecture?:string}|null
+}
 type Job = {id:string,provider?:string,serving?:boolean,region?:string,nodeHourlyUSD?:number,status:string,error?:string,failureStage?:string,url?:string,plan?:{framework:string,architecture:string,warnings?:string[],upgradeAdvice?:string[],placementReason?:string},createdAt:string}
 const finalStates=['RUNNING','FAILED','STOPPED']
 

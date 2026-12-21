@@ -16,7 +16,7 @@ const features = [
 
 const stages = ["GitHub Connected", "ARM64 Container Verified", "Live in Mumbai (HTTPS)"];
 const footerLinks = [
-  ["Docs", "/docs/"], ["Pricing", "#pricing"],
+  ["Docs", "/docs/"], ["Compare hosting", "/compare/"], ["Pricing", "#pricing"],
   ["Example Repo", "https://github.com/jeganath18/portfolio"],
   ["Live Demo ↗", "https://jeganath.runatlas.tech"],
 ];
@@ -141,6 +141,7 @@ export default function Index() {
           </RevealCard>)}
         </div>
         <a href="/docs/#frameworks" className="inline-flex items-center gap-2 mt-4 text-sm underline underline-offset-4">Framework requirements <ArrowRight size={14} aria-hidden="true" /></a>
+        <a href="/compare/" className="ml-5 inline-block text-sm underline underline-offset-4">Compare deployment platforms</a>
       </section>
       <section id="pricing" className="landing-shell landing-section">
         <h2>Simple, Transparent Compute</h2>

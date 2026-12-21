@@ -7,8 +7,8 @@ import { api } from '@/lib/atlas'
 import Deployments from './Deployments'
 import Repositories, {type Repo} from './Repositories'
 import type {Project} from './ProjectDeploy'
+import Overview, {type Account} from './Overview'
 
-type Account = {account:{login:string}, privateAccess:boolean}
 const message=(err:unknown)=>err instanceof Error?err.message:'runatlas request failed'
 
 export default function Workspace({page}:{page:string}){
@@ -19,16 +19,19 @@ export default function Workspace({page}:{page:string}){
   const [error,setError]=useState('')
   const [loading,setLoading]=useState(true)
   const browse=page==='repositories'
+  const overview=page==='dashboard'
   useEffect(()=>{
     let alive=true
     setLoading(true)
-    Promise.all([api<Account>('/me'),api<Project[]>('/projects'),browse?api<Repo[]>('/github/repos?page='+number):Promise.resolve([])])
-      .then(([account,data,list])=>{if(alive){setMe(account);setProjects(data.reverse());setRepos(list)}})
+    const refresh=()=>Promise.all([api<Account>('/me'),api<Project[]>('/projects'),browse?api<Repo[]>('/github/repos?page='+number):Promise.resolve([])])
+      .then(([account,data,list])=>{if(alive){setMe(account);setProjects(data.reverse());setRepos(list);setError('')}})
       .catch(e=>{if(alive)setError(message(e))})
       .finally(()=>{if(alive)setLoading(false)})
-    return ()=>{alive=false}
-  },[number,browse])
-  return <ConsoleLayout name={me?.account.login||'GitHub'} email="" plan="free">
+    void refresh()
+    const timer=overview?setInterval(refresh,15000):undefined
+    return ()=>{alive=false;clearInterval(timer)}
+  },[number,browse,overview])
+  return <ConsoleLayout name={me?.account.login||'GitHub'} email="" plan={me?.plan||"free"}>
     <div className="max-w-4xl mx-auto space-y-6">
       <header className="flex justify-between flex-wrap gap-4 items-center">
         <div><h1 className="text-3xl font-semibold tracking-tight capitalize">{page}</h1>
@@ -38,7 +41,8 @@ export default function Workspace({page}:{page:string}){
       {error&&<p role="alert" className="text-red-500">{error}</p>}
       {loading?<Loader2 className="animate-spin"/>:browse?<>
         <Repositories repos={repos} number={number} setNumber={setNumber}/>
-      </>:<Deployments projects={projects} overview={page==="dashboard"} failed={!!error} onRemove={id=>setProjects(current=>current.filter(project=>project.id!==id))}/>}
+      </>:overview?(me&&<Overview projects={projects} account={me}/>)
+        :<Deployments projects={projects} failed={!!error} onRemove={id=>setProjects(current=>current.filter(project=>project.id!==id))}/>}
     </div>
   </ConsoleLayout>
 }

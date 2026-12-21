@@ -3,6 +3,7 @@ import {hosted} from './lib/atlas'
 import HostedGuide from './pages/HostedGuide'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Index from './pages/Index'
+import CompareHosting from './pages/CompareHosting'
 import Docs from './pages/docs'
 import Pro from './pages/UpgradeToPro'
 import NotFound from './pages/NotFound'
@@ -13,6 +14,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 export default function App(){
   return <TooltipProvider><BrowserRouter><Routes>
     <Route path="/" element={<Index/>}/>
+    <Route path="/compare" element={<CompareHosting/>}/>
     <Route path="/login" element={<GitHubLogin/>}/>
     <Route path="/auth/callback" element={<GitHubLogin/>}/>
     {['dashboard','repositories','deployments'].map(page=>
