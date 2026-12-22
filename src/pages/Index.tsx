@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Box, Check, Github, Globe, Play, RotateCcw } from "lucide-react";
+import { ArrowRight, Box, Check, Github, Globe } from "lucide-react";
 import { api, hosted } from "@/lib/atlas";
 import { frameworkGroups } from "@/lib/frameworks";
 import { defaultPrices, monthlyPrice, suggestedPricingRegion, type MonthlyPrices, type PricingRegion } from "@/lib/pricing";
 import { IncludedServices } from "./PricingDetails";
+import DeployPreview from "./DeployPreview";
 import "./landing.css";
 
 const consoleOrigin = hosted ? "https://app.runatlas.tech" : "";
@@ -15,7 +16,6 @@ const features = [
   { icon: Globe, title: "Instant HTTPS & Domains", copy: "Go live immediately on a .runatlas.tech subdomain or attach a custom domain with automatic SSL." },
 ];
 
-const stages = ["GitHub Connected", "ARM64 Container Verified", "Live in Mumbai (HTTPS)"];
 const footerLinks = [
   ["Docs", "/docs/"], ["Compare hosting", "/compare/"], ["Pricing", "#pricing"],
   ["Example Repo", "https://github.com/jeganath18/portfolio"],
@@ -31,46 +31,6 @@ function Action({ href, children, primary = false, arrow = false }: {
   return <a className={primary ? "landing-button landing-primary" : "landing-button"} href={href}>
     {children}{arrow && <ArrowRight size={16} aria-hidden="true" />}
   </a>;
-}
-
-function DeployPreview() {
-  const reducedMotion = useReducedMotion();
-  const [completed, setCompleted] = useState(0);
-  const [running, setRunning] = useState(false);
-
-  useEffect(() => {
-    if (!running) return;
-    if (completed === stages.length) {
-      setRunning(false);
-      return;
-    }
-    const timeout = window.setTimeout(() => setCompleted(completed + 1), 550);
-    return () => window.clearTimeout(timeout);
-  }, [completed, running]);
-
-  const finished = completed === stages.length;
-  function simulate() {
-    setCompleted(reducedMotion ? stages.length : 0);
-    setRunning(!reducedMotion);
-  }
-
-  return <div className="deploy-preview text-left">
-    <div className="preview-header">
-      <span aria-hidden="true" className="preview-dots"><i /><i /><i /></span>
-      <span>Deploy preview</span>
-      <button type="button" onClick={simulate} disabled={running}>
-        {finished ? <RotateCcw size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
-        {running ? "Simulating…" : finished ? "Replay" : "Simulate deploy"}
-      </button>
-    </div>
-    <ol aria-label="Deployment stages">
-      {stages.map((stage, index) => <li key={stage} data-complete={index < completed}>
-        <span className="preview-indicator" aria-hidden="true">{index < completed ? <Check size={13} /> : "·"}</span>
-        {stage}
-      </li>)}
-    </ol>
-    <p className="sr-only" role="status">{completed ? stages[completed - 1] : running ? "Simulation started" : ""}</p>
-  </div>;
 }
 
 function RevealCard({ children, order }: { children: ReactNode; order: number }) {
@@ -111,12 +71,14 @@ export default function Index() {
         <div className="hero-grid" aria-hidden="true" />
         <div className="hero-spotlight" aria-hidden="true" />
         <div className="landing-shell hero-content">
-          <p className="hero-badge">1-Click GitHub Deploy · Mumbai ARM64 · Instant SSL</p>
-          <h1>Connect GitHub.<br /> Go live in one click.</h1>
-          <p className="hero-copy">Turn your GitHub repositories into production containers in seconds. Built via GitHub Actions, verified on high-speed ARM64 servers, and served with automatic HTTPS.</p>
-          <div className="landing-actions">
-            <Action href={consoleOrigin + "/repositories"} primary arrow>Deploy in One Click</Action>
-            <Action href="/docs/">View Documentation</Action>
+          <div className="hero-intro">
+            <p className="hero-badge">1-Click GitHub Deploy · Mumbai ARM64 · Instant SSL</p>
+            <h1>Connect GitHub.<br /> Go live in one click.</h1>
+            <p className="hero-copy">Deploy your GitHub repositories as production containers. Build with GitHub Actions, run on ARM64 in Mumbai, and go live with automatic HTTPS.</p>
+            <div className="landing-actions">
+              <Action href={consoleOrigin + "/repositories"} primary arrow>Deploy in One Click</Action>
+              <Action href="/docs/">View Documentation</Action>
+            </div>
           </div>
           <DeployPreview />
         </div>
