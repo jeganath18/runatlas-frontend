@@ -38,7 +38,7 @@ export default function GitHubLogin(){
         {location.search.includes('access=permissions')&&<p role="alert" className="mb-4">GitHub did not grant repository and workflow access. Sign in again and review the permissions.</p>}
         <Button disabled={!ready||busy} onClick={()=>{setError('');void signIn().catch(()=>setError('Could not start GitHub sign-in. Try again.'))}} className="w-full bg-white text-black hover:bg-zinc-200"><Github className="mr-2 h-4 w-4"/> {busy?'Signing in…':'Continue with GitHub'}</Button>
         <p className="mt-3 text-sm leading-relaxed text-zinc-400">{hosted
-          ? 'GitHub will ask for read and write access to repositories and workflows. RunAtlas opens build pull requests on repos you import. You review and merge each pull request on GitHub.'
+          ? 'GitHub will ask for read and write access to repositories and workflows. RunAtlas uses workflow access to build on a temporary branch when you deploy.'
           : 'GitHub will ask for repository access so RunAtlas can import your public and private repositories.'}</p>
         {ready===false&&<p className="mt-6 text-sm text-amber-200 bg-amber-500/10 p-4 rounded-lg">GitHub login is being configured. This page checks automatically.</p>}
         {error&&<p role="alert" className="mt-4 text-red-400">{error}</p>}

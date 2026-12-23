@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Box, Check, GitBranch, GitPullRequest, Github, Globe2, LockKeyhole, Pause, Play, RotateCcw } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Box, Check, GitBranch, Workflow, Github, Globe2, LockKeyhole, Pause, Play, RotateCcw } from "lucide-react";
 
 const steps = [
   { label: "Import", title: "Import a GitHub repository", duration: 2800, icon: Github,
-    instruction: "Sign in with GitHub, choose your repository, and select Import and create build PR." },
-  { label: "Merge", title: "Review and merge the build PR", duration: 3000, icon: GitPullRequest,
-    instruction: "Open the generated PR in GitHub. Review the Dockerfile and workflow, then merge to main." },
+    instruction: "Sign in with GitHub, choose your repository, and select Import and deploy." },
+  { label: "Build", title: "Build with GitHub Actions", duration: 3000, icon: Workflow,
+    instruction: "RunAtlas starts a workflow on a temporary branch. GitHub Actions builds your Docker image." },
   { label: "Verify", title: "Build and verify the container", duration: 3300, icon: Box,
     instruction: "GitHub Actions publishes the image to GHCR. RunAtlas checks the container on ARM64 in Mumbai." },
   { label: "Go live", title: "Open your live app", duration: 2900, icon: Globe2,
@@ -73,10 +73,10 @@ export default function DeployPreview() {
         <div className="preview-result">
           {step === 0 && <>
             <div><Github size={17} aria-hidden="true" /><strong>jeganath18/portfolio</strong><span className="preview-chip"><GitBranch size={12} aria-hidden="true" />main</span></div>
-            <div className="preview-result-note">Import and create build PR <ArrowUpRight size={14} aria-hidden="true" /></div>
+            <div className="preview-result-note">Import and deploy <ArrowUpRight size={14} aria-hidden="true" /></div>
           </>}
           {step === 1 && <>
-            <div><GitPullRequest size={17} aria-hidden="true" /><strong>Publish RunAtlas images</strong><span className="preview-chip">Merged</span></div>
+            <div><Workflow size={17} aria-hidden="true" /><strong>RunAtlas one-click deploy</strong><span className="preview-chip">Building</span></div>
             <div className="preview-result-note">Dockerfile <span aria-hidden="true">·</span> GitHub Actions workflow</div>
           </>}
           {step === 2 && <>

@@ -19,7 +19,7 @@ export type Project = {
   deployment?:{id?:string,url:string,serving:boolean,framework?:string,architecture?:string}|null
   latestDeployment?:{status:string,createdAt:string}|null
 }
-type Job = {id:string,provider?:string,active?:boolean,serving?:boolean,status:string,error?:string,failureStage?:string,url?:string,plan?:{framework:string,architecture:string,warnings?:string[],upgradeAdvice?:string[],placementReason?:string},createdAt:string}
+type Job = {id:string,provider?:string,active?:boolean,serving?:boolean,status:string,error?:string,failureStage?:string,url?:string,buildUrl?:string,plan?:{framework:string,architecture:string,warnings?:string[],upgradeAdvice?:string[],placementReason?:string},createdAt:string}
 const finalStates=['RUNNING','FAILED','STOPPED']
 
 const message=(err:unknown)=>err instanceof Error?err.message:'runatlas request failed'
@@ -77,7 +77,7 @@ export default function ProjectDeploy({project,onRemove}:{project:Project,onRemo
   async function run(stop=false){
     setBusy(true);setError('')
     try {
-      const j=await api<Job>(endpoint+(stop?'/stop':'/deployments'),stop?{}:deploymentOptions)
+      const j=await api<Job>(endpoint+(stop?'/stop':'/deployments'),stop?{}:{...deploymentOptions,oneClick:hosted&&!packageToken})
       setJobs(previous=>[j,...(previous||[]).filter(x=>x.id!==j.id)])
     }catch(err){setError(message(err))}finally{key('');setBusy(false)}
   }
@@ -129,6 +129,8 @@ export default function ProjectDeploy({project,onRemove}:{project:Project,onRemo
       {deployment&&<Button variant="outline" disabled={busy||!!pending||project.removing} onClick={()=>run(true)}>Stop</Button>}
     </div>
     {hosted&&<>
+      <p className="text-sm text-muted-foreground">Deploy builds the current default branch in GitHub Actions and starts the app when the image is ready.</p>
+      {latest?.buildUrl&&<a href={latest.buildUrl} target="_blank" rel="noreferrer" className="inline-block text-sm underline">Open GitHub Actions build</a>}
       <p className="text-sm">{project.term?.plan==='existing'?'Existing deployment':project.term?.expiresAt?project.term.plan+' · Expires '+new Date(project.term.expiresAt).toLocaleString():'Seven days from first successful deployment'} · <a className="underline" href="/pricing">Plans & UPI</a></p>
       {build&&<div className="space-y-2 rounded-lg border p-3 text-sm">
         <p role="status">
@@ -150,7 +152,7 @@ export default function ProjectDeploy({project,onRemove}:{project:Project,onRemo
           <a href={`https://github.com/${project.github.repository}/actions`} target="_blank" rel="noreferrer" className="underline">Check GitHub Actions</a>
         </div>
       </details>
-      <details open={project.github.private} className="text-sm space-y-2"><summary className="cursor-pointer">Private GHCR package</summary>
+      <details className="text-sm space-y-2"><summary className="cursor-pointer">Deploy an existing private image manually</summary>
         <p>Public repositories can publish private packages. If your package is private, enter a temporary classic GitHub token with read:packages. RunAtlas uses it for this pull only. Your deployed website will be public.</p>
         <Input type="password" autoComplete="off" aria-label="Private package token" placeholder="Optional read:packages token" value={packageToken} onChange={e=>key(e.target.value.trim())}/>
       </details>

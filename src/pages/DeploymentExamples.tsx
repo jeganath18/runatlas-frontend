@@ -91,7 +91,7 @@ export default function DeploymentExamples() {
         <a href={source} className="underline underline-offset-4">{title} on GitHub ↗</a>
         <ol className="ml-5 list-decimal space-y-2">
           {steps.map((step,index)=><li key={index}>{step}</li>)}
-          <li><a href="#one-click" className="underline">Import, merge the build PR, and deploy</a>.</li>
+          <li><a href="#one-click" className="underline">Import and deploy</a>.</li>
           <li>{result}</li>
         </ol>
       </section>)}

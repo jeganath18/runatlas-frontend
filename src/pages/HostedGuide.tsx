@@ -6,16 +6,15 @@ export default function HostedGuide(){
     <h1 className="text-4xl font-semibold">Your first deployment</h1>
     <p>Pick a <a href="#examples" className="underline">frontend or backend example</a>, or bring a GitHub repository you own. RunAtlas generates the Dockerfile and GitHub Actions workflow for supported projects.</p>
     <section id="one-click" aria-labelledby="one-click-title" className="scroll-mt-6 space-y-4">
-      <h2 id="one-click-title" className="text-2xl font-semibold">Import once, merge once, deploy automatically</h2>
+      <h2 id="one-click-title" className="text-2xl font-semibold">Import and deploy in one click</h2>
       <ol className="ml-5 list-decimal space-y-3">
         <li><strong>Prepare your GitHub copy.</strong> Follow the example below. Open its <strong>Code</strong> tab and check that the application files are at the repository root. In <strong>Actions</strong>, enable workflows if your fork shows an enable button.</li>
         <li><strong>Open <a className="underline" href="https://app.runatlas.tech/repositories">RunAtlas Repositories</a>.</strong> Continue with GitHub and authorize repository and workflow access. Select your own copy from the list, or type <code>your-user/your-repo</code>. Keep the suggested project slug or choose a unique one. Leave the branch field blank for the default branch.</li>
-        <li><strong>Click Import and create build PR.</strong> Keep <strong>Create a build PR and deploy after it merges</strong> selected. If the GHCR image will be private, enter a temporary classic GitHub token with <code>read:packages</code> and access to that package in <strong>Private GHCR package</strong>. Keep it out of Git and Actions logs.</li>
-        <li><strong>Review and merge.</strong> RunAtlas opens your project page. Click <strong>Open build PR on GitHub</strong>, review the generated Dockerfile and workflow, and merge it into the default branch.</li>
-        <li><strong>Check the build.</strong> On GitHub, open <strong>Actions → RunAtlas image</strong> and watch the run for your merged commit. GitHub Actions builds and publishes the image to GHCR. RunAtlas waits up to 45 minutes and starts the deployment automatically after a successful build.</li>
+        <li><strong>Click Import and deploy.</strong> Keep <strong>Build and deploy after import</strong> selected. RunAtlas opens your app page and creates a temporary build branch in your GitHub repository.</li>
+        <li><strong>Check the build.</strong> Open the GitHub Actions build from the project page. Actions publishes the image to GHCR and grants RunAtlas temporary pull access for this deployment. The default branch and package visibility stay as configured.</li>
         <li><strong>Open the app.</strong> Return to <a className="underline" href="https://app.runatlas.tech/deployments">RunAtlas Deployments</a> and select your project. Wait for <strong>Live</strong>, then click <strong>Open live app</strong>. The project page shows the production URL, <strong>Runtime logs</strong>, and deployment history.</li>
       </ol>
-      <p>If you already imported the repo, open the app’s page and use <strong>Configure GitHub Actions → Create build PR and auto-deploy</strong>.</p>
+      <p>If you already imported the repo, open the app’s page and click <strong>Deploy</strong> or <strong>Redeploy</strong>.</p>
     </section>
     <DeploymentExamples/>
     <h2 className="text-xl font-semibold" id="frameworks">Supported frameworks</h2>
@@ -29,8 +28,8 @@ export default function HostedGuide(){
     </ul>
     <h2 className="text-xl font-semibold" id="troubleshoot">If a deployment gets stuck</h2>
     <ul className="ml-5 list-disc space-y-2">
-      <li><strong>Build PR setup failed.</strong> Check the message on the project page, commit the fix to the default branch, and try <strong>Create build PR and auto-deploy</strong> again. If RunAtlas’s workflow is already on your default branch, use that workflow.</li>
-      <li><strong>GitHub Actions failed.</strong> Open the failed <strong>RunAtlas image</strong> run and expand <strong>Build and publish</strong>. Fix the first build error, push to the default branch, and use <strong>Deploy</strong> or <strong>Redeploy</strong> on your project after the new image is published.</li>
+      <li><strong>Build setup failed.</strong> Check the message on the project page, ensure GitHub Actions is enabled, and click <strong>Redeploy</strong> after fixing the issue.</li>
+      <li><strong>GitHub Actions failed.</strong> Open the failed <strong>RunAtlas one-click deploy</strong> run and expand <strong>Build and publish to GHCR</strong>. Fix the first build error, push to the default branch, and click <strong>Redeploy</strong>.</li>
       <li><strong>GHCR image unavailable.</strong> Check GitHub <strong>Packages</strong> for <code>atlas-your-repo</code> and a tag for your latest commit. A public source repo can still have a private image. If it’s private, use a classic <code>read:packages</code> token with access to that package and retry. <a href="https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry" className="underline">GitHub Container Registry docs</a></li>
       <li><strong>The image built but the container failed to go live.</strong> Read the latest attempt in <strong>Deployment history</strong>. Make sure the server listens on all interfaces and <code>/</code> responds without authentication or an external service. <strong>Runtime logs</strong> show output from a running container and refresh every five seconds.</li>
     </ul>
