@@ -9,7 +9,7 @@ import { Check } from 'lucide-react'
 import { IncludedServices, PricingComparison } from './PricingDetails'
 
 type Order={id:string,slug:string,utr:string,owner:string,amount:number,state:string,submitted:number}
-type Info=MonthlyPrices & {enabled:boolean,upi:string|null,payee:string|null,paidUntil:number|null,admin:boolean,orders:Order[],
+type Info=MonthlyPrices & {enabled:boolean,upi:string|null,payee:string|null,paidUntil:number|null,testUntil?:number,admin:boolean,orders:Order[],
   gateway?:{enabled:boolean,international:boolean,available:boolean,test?:boolean,last:{currency:string,amount:number,state:string}|null}}
 const date=(n:number)=>new Date(n).toLocaleString()
 function Pricing({info,region}:{info:MonthlyPrices,region:PricingRegion}){
@@ -64,7 +64,7 @@ export default function Billing(){
     try{await api('/billing/'+route,body);input('');await load()}catch(e){fail((e as Error).message)}finally{lock(false)}
   }
   const pay=region==='india'&&data?.enabled&&data.upi&&data.payee?'upi://pay?'+new URLSearchParams({pa:data.upi,pn:data.payee,am:String(data.amount),cu:'INR',tn:'RunAtlas '+name}).toString().replace(/\+/g,'%20'):''
-  return <ConsoleLayout name={name} email="" plan={(data?.paidUntil??0)>Date.now()?'monthly':'free'}><div className="mx-auto max-w-5xl space-y-7">
+  return <ConsoleLayout name={name} email="" plan={Math.max(data?.paidUntil??0,data?.testUntil??0)>Date.now()?'monthly':'free'}><div className="mx-auto max-w-5xl space-y-7">
     <header className="flex flex-wrap items-end justify-between gap-4">
     <div><h1 className="text-3xl font-semibold tracking-tight">Plans &amp; payments</h1><p className="mt-1 text-sm text-muted-foreground">Container hosting in Mumbai with custom domains on Free and Monthly.</p></div>
     <label className="flex items-center gap-3 text-sm">Billing region<select className="rounded-md border bg-background px-3 py-2" value={region} onChange={event=>setRegion(event.target.value as PricingRegion)}>
@@ -78,8 +78,8 @@ export default function Billing(){
     {data&&<section className="rounded-xl border p-6 space-y-4">
       <h2 className="text-xl font-semibold">Monthly access · {monthlyPrice(data,region)}</h2>
       {data.paidUntil&&data.paidUntil>Date.now()&&<p>Paid through {date(data.paidUntil)}</p>}
-      {gateway?.test&&<p className="rounded-md border px-3 py-2 text-sm"><strong>Razorpay test mode.</strong> Use test payment details. No money is charged and your plan stays the same.</p>}
-      {gateway?.test&&gateway.last?.state==='approved'&&<p role="status">Razorpay confirmed your test payment.</p>}
+      {gateway?.test&&<p className="rounded-md border px-3 py-2 text-sm"><strong>Razorpay test mode.</strong> Use test payment details. A successful test unlocks Monthly test access for your admin account without a charge.</p>}
+      {gateway?.test&&data.testUntil&&<p role="status">Monthly test access is active through {date(data.testUntil)}. Up to three active apps are included.</p>}
       {gateway?.last?.state==='pending'&&<p role="status">A {gateway.last.currency} checkout is open. This page updates after Razorpay confirms payment.</p>}
       {gateway?.enabled&&(region==='india'||gateway.international)?<>
         <p>{region==='india'?'Pay with UPI or an eligible card.':'Pay in USD with an eligible international card.'} This is a one-time payment for one month.</p>

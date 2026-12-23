@@ -9,6 +9,7 @@ export type Account = {
   workflowAccess?: boolean
   plan: 'free' | 'monthly'
   paidUntil: number | null
+  testUntil?: number
   activeLimit: number | null
   importLimit: number | null
 }
@@ -33,9 +34,10 @@ export default function Overview({projects,account}:{projects:Project[],account:
       <Card className="p-5">
         <CircleDollarSign className="mb-3 h-5 w-5" aria-hidden="true"/>
         <h2 className="text-sm text-muted-foreground">Your plan</h2>
-        <p className="mt-1 text-3xl font-semibold">{account.plan==='monthly'?'Monthly':'Free'}</p>
+        <p className="mt-1 text-3xl font-semibold">{account.testUntil?'Monthly (Test)':account.plan==='monthly'?'Monthly':'Free'}</p>
         {account.activeLimit!==null&&<p className="mt-2 text-sm text-muted-foreground">{account.activeLimit} active {account.activeLimit===1?'app':'apps'} included</p>}
         {account.paidUntil&&<p className="text-sm text-muted-foreground">Paid through {new Date(account.paidUntil).toLocaleDateString()}</p>}
+        {account.testUntil&&<p className="text-sm text-muted-foreground">Test access through {new Date(account.testUntil).toLocaleDateString()}</p>}
         <Link to="/pricing" className="mt-2 inline-block text-sm underline">Plans &amp; payments</Link>
       </Card>
     </div>
