@@ -10,7 +10,7 @@ import { IncludedServices, PricingComparison } from './PricingDetails'
 
 type Order={id:string,slug:string,utr:string,owner:string,amount:number,state:string,submitted:number}
 type Info=MonthlyPrices & {enabled:boolean,upi:string|null,payee:string|null,paidUntil:number|null,admin:boolean,orders:Order[],
-  gateway?:{enabled:boolean,international:boolean,available:boolean,last:{currency:string,amount:number,state:string}|null}}
+  gateway?:{enabled:boolean,international:boolean,available:boolean,test?:boolean,last:{currency:string,amount:number,state:string}|null}}
 const date=(n:number)=>new Date(n).toLocaleString()
 function Pricing({info,region}:{info:MonthlyPrices,region:PricingRegion}){
   const plans=[
@@ -78,10 +78,12 @@ export default function Billing(){
     {data&&<section className="rounded-xl border p-6 space-y-4">
       <h2 className="text-xl font-semibold">Monthly access · {monthlyPrice(data,region)}</h2>
       {data.paidUntil&&data.paidUntil>Date.now()&&<p>Paid through {date(data.paidUntil)}</p>}
+      {gateway?.test&&<p className="rounded-md border px-3 py-2 text-sm"><strong>Razorpay test mode.</strong> Use test payment details. No money is charged and your plan stays the same.</p>}
+      {gateway?.test&&gateway.last?.state==='approved'&&<p role="status">Razorpay confirmed your test payment.</p>}
       {gateway?.last?.state==='pending'&&<p role="status">A {gateway.last.currency} checkout is open. This page updates after Razorpay confirms payment.</p>}
       {gateway?.enabled&&(region==='india'||gateway.international)?<>
         <p>{region==='india'?'Pay with UPI or an eligible card.':'Pay in USD with an eligible international card.'} This is a one-time payment for one month.</p>
-        {gateway.available?<Button disabled={busy} onClick={openCheckout}>{busy?'Opening checkout…':`Pay ${monthlyPrice(data,region)} with Razorpay`}</Button>
+        {gateway.available?<Button disabled={busy} onClick={openCheckout}>{busy?'Opening checkout…':gateway.test?`Test ${monthlyPrice(data,region)} checkout`:`Pay ${monthlyPrice(data,region)} with Razorpay`}</Button>
           :<p>No monthly checkout capacity is available right now.</p>}
       </>:region==='international'?<p>International card checkout is currently unavailable.</p>
       :!apps.length&&!gateway?.enabled?<a href="/repositories" className="underline">Import an app to use manual UPI checkout</a>:pay?<>
