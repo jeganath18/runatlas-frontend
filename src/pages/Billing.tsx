@@ -9,12 +9,13 @@ import { Check } from 'lucide-react'
 import { IncludedServices, PricingComparison } from './PricingDetails'
 
 type Order={id:string,slug:string,utr:string,owner:string,amount:number,state:string,submitted:number}
-type Info=MonthlyPrices & {enabled:boolean,upi:string|null,payee:string|null,paidUntil:number|null,admin:boolean,orders:Order[]}
+type Info=MonthlyPrices & {enabled:boolean,upi:string|null,payee:string|null,paidUntil:number|null,admin:boolean,orders:Order[],
+  gateway?:{enabled:boolean,international:boolean,available:boolean,last:{currency:string,amount:number,state:string}|null}}
 const date=(n:number)=>new Date(n).toLocaleString()
 function Pricing({info,region}:{info:MonthlyPrices,region:PricingRegion}){
   const plans=[
     {name:'Free Trial',cost:region==='india'?'₹0':'$0',period:'/ 7 days',features:['1 active app','Trial starts at the repo’s first successful launch','No payment required'],link:'/repositories',label:'Import a repository'},
-    {name:'Monthly',cost:monthlyPrice(info,region),period:'/ month',features:['Up to 3 active apps','One calendar month from approval',region==='india'?'Manual UPI verification':'Payment instructions by email'],link:'#checkout',label:'Go to checkout'},
+    {name:'Monthly',cost:monthlyPrice(info,region),period:'/ month',features:['Up to 3 active apps','One calendar month from payment',region==='india'?'UPI in India':'International card checkout'],link:'#checkout',label:'Go to checkout'},
     {name:'Bulk',cost:'Custom',features:['4+ containers','Higher capacity by arrangement'],link:info.contact?'mailto:'+info.contact+'?subject=RunAtlas%20bulk%20hosting':'',label:'Contact sales'},
   ]
   return <div className="grid gap-4 md:grid-cols-3">
@@ -37,11 +38,27 @@ export default function Billing(){
   const [utr,input]=useState('')
   const [error,fail]=useState('')
   const [busy,lock]=useState(false)
+  const gateway=data?.gateway
   async function load(){
     const [info,p,me]=await Promise.all([api<Info>('/billing'),api<Project[]>('/projects'),api<{account:{login:string}}>('/me')])
     set(info);projects(p);user(me.account.login);choose(p[0]?.id||'')
   }
   useEffect(()=>{load().catch(e=>fail(e.message))},[])
+  useEffect(()=>{
+    if(gateway?.last?.state!=='pending')return
+    const controller=new AbortController()
+    const timer=setInterval(()=>{
+      if(!document.hidden)void api<Info>('/billing',undefined,'GET',controller.signal).then(set).catch(()=>{})
+    },5000)
+    return ()=>{clearInterval(timer);controller.abort()}
+  },[gateway?.last?.state])
+  async function openCheckout(){
+    lock(true);fail('')
+    try{
+      const {url}=await api<{url:string}>('/billing/razorpay/checkout',{currency:region==='india'?'INR':'USD'})
+      location.assign(url)
+    }catch(e){fail((e as Error).message);lock(false)}
+  }
   async function submit(route:string,body:object){
     lock(true);fail('')
     try{await api('/billing/'+route,body);input('');await load()}catch(e){fail((e as Error).message)}finally{lock(false)}
@@ -61,10 +78,13 @@ export default function Billing(){
     {data&&<section className="rounded-xl border p-6 space-y-4">
       <h2 className="text-xl font-semibold">Monthly access · {monthlyPrice(data,region)}</h2>
       {data.paidUntil&&data.paidUntil>Date.now()&&<p>Paid through {date(data.paidUntil)}</p>}
-      {region==='international'?<div className="space-y-3">
-        <p>Contact us for international payment instructions. Your month starts after we verify payment.</p>
-        {data.contact&&<a className="inline-flex rounded-md bg-primary px-4 py-2 text-primary-foreground" href={'mailto:'+data.contact+'?subject='+encodeURIComponent('RunAtlas international monthly plan · '+monthlyPrice(data,'international'))}>Request payment instructions</a>}
-      </div>:!apps.length?<a href="/repositories" className="underline">Import an app before checkout</a>:pay?<>
+      {gateway?.last?.state==='pending'&&<p role="status">A {gateway.last.currency} checkout is open. This page updates after Razorpay confirms payment.</p>}
+      {gateway?.enabled&&(region==='india'||gateway.international)?<>
+        <p>{region==='india'?'Pay with UPI or an eligible card.':'Pay in USD with an eligible international card.'} This is a one-time payment for one month.</p>
+        {gateway.available?<Button disabled={busy} onClick={openCheckout}>{busy?'Opening checkout…':`Pay ${monthlyPrice(data,region)} with Razorpay`}</Button>
+          :<p>No monthly checkout capacity is available right now.</p>}
+      </>:region==='international'?<p>International card checkout is currently unavailable.</p>
+      :!apps.length&&!gateway?.enabled?<a href="/repositories" className="underline">Import an app to use manual UPI checkout</a>:pay?<>
         <p>Pay {data.payee} at <strong>{data.upi}</strong>. Verify the recipient in your UPI app before paying. Approval is manual. Pay before expiry to allow time for review.</p>
         <Button asChild><a href={pay}>Pay {monthlyPrice(data,region)} by UPI</a></Button>
         <form className="flex flex-wrap gap-3" onSubmit={e=>{e.preventDefault();submit(id+'/submit',{utr})}}>

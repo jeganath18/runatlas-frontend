@@ -54,7 +54,7 @@ export default function Index() {
 
   const tiers = [
     { name: "Free Trial", price: "₹0", period: "/ 7 days", features: ["1 active app", "Trial starts at the repo’s first successful launch", "No payment required"], label: "Start Free", href: consolePath },
-    { name: "Monthly", price: region ? monthlyPrice(plan, region) : `${monthlyPrice(plan, "india")} / ${monthlyPrice(plan, "international")}`, period: "/ month", features: ["Up to 3 active apps", "One calendar month from payment approval", "UPI in India · Contact us for international payments"], label: "View Checkout", href: consoleOrigin + "/pricing" },
+    { name: "Monthly", price: region ? monthlyPrice(plan, region) : `${monthlyPrice(plan, "india")} / ${monthlyPrice(plan, "international")}`, period: "/ month", features: ["Up to 3 active apps", "One calendar month from payment", "UPI in India · USD checkout when available"], label: "View Checkout", href: consoleOrigin + "/pricing" },
     { name: "Bulk", price: "Custom", period: "", features: ["4+ containers", "Higher capacity by arrangement"], label: "Contact Us", href: `mailto:${plan?.contact || "jeganathb2004@gmail.com"}?subject=runatlas%20bulk%20hosting` },
   ];
 
