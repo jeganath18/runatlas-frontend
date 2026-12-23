@@ -79,7 +79,7 @@ export default function Billing(){
       <h2 className="text-xl font-semibold">Monthly access · {monthlyPrice(data,region)}</h2>
       {data.paidUntil&&data.paidUntil>Date.now()&&<p>Paid through {date(data.paidUntil)}</p>}
       {gateway?.test&&<p className="rounded-md border px-3 py-2 text-sm"><strong>Razorpay test mode.</strong> Use test payment details. A successful test unlocks Monthly test access for your admin account without a charge.</p>}
-      {gateway?.test&&data.testUntil&&<p role="status">Monthly test access is active through {date(data.testUntil)}. Up to three active apps are included.</p>}
+      {data.testUntil&&<p role="status">Monthly test access is active through {date(data.testUntil)}. Up to three active apps are included.</p>}
       {gateway?.last?.state==='pending'&&<p role="status">A {gateway.last.currency} checkout is open. This page updates after Razorpay confirms payment.</p>}
       {gateway?.enabled&&(region==='india'||gateway.international)?<>
         <p>{region==='india'?'Pay with UPI or an eligible card.':'Pay in USD with an eligible international card.'} This is a one-time payment for one month.</p>
