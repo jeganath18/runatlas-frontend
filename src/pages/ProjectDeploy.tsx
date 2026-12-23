@@ -1,5 +1,6 @@
 import DomainForm from './DomainForm'
 import LiveLogs from './LiveLogs'
+import RuntimeEnvironment from './RuntimeEnvironment'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, GitBranch, Rocket, Loader2, Terminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -42,6 +43,7 @@ export default function ProjectDeploy({project,onRemove}:{project:Project,onRemo
   }
   const endpoint='/projects/'+project.slug
   const latest=jobs?.[0]
+  const trackedCredentials=latest?.failureStage==='TRACKED_CREDENTIALS'||!!latest?.error?.includes('Remove tracked .env or credential files')
   const latestStatus=latest?.status??project.latestDeployment?.status
   const active=jobs?.find(j=>j.status==='RUNNING'&&j.active!==false)
   const deployment=jobs===undefined?project.deployment:active?.url&&{
@@ -161,12 +163,17 @@ export default function ProjectDeploy({project,onRemove}:{project:Project,onRemo
     {latest?.plan?.placementReason&&<p className="text-sm text-muted-foreground">{latest.plan.placementReason}</p>}
     {!!latest?.plan?.upgradeAdvice?.length&&<details className="text-sm text-muted-foreground"><summary className="cursor-pointer">Framework and ARM64 upgrade guidance</summary>{latest.plan.upgradeAdvice.map(tip=><p key={tip} className="mt-2">{tip}</p>)}<a className="mt-3 inline-block underline" href={'/repositories?upgrade='+encodeURIComponent(project.github.repository)+'&original='+encodeURIComponent(project.slug)}>Test an upgraded branch separately</a></details>}
     {latest?.plan?.warnings?.map(warning=><p key={warning} className="text-sm text-amber-600">{warning}</p>)}
-    {latest?.error&&<p className="text-sm text-red-500">{latest.failureStage} · {latest.error}</p>}
+    {trackedCredentials?<div role="alert" className="space-y-2 rounded-lg border p-4 text-sm">
+      <h3 className="font-semibold">Build blocked by committed credentials</h3>
+      <p>Rotate the exposed credentials, remove the credential files from Git, and have your app read the replacements from its environment. Add the new values under <a className="underline" href="#runtime-environment">Runtime environment variables</a>, then redeploy.</p>
+      <p className="text-muted-foreground">Adding runtime variables does not unblock a repo that still tracks credential files. Hosted containers have no outbound access to services such as Google APIs or SMTP.</p>
+    </div>:latest?.error&&<p className="text-sm text-red-500">{latest.failureStage} · {latest.error}</p>}
     {error&&<p role="alert" className="text-sm text-red-500">{error}</p>}
     {hosted&&<Button variant="outline" size="sm" disabled={busy||!!pending} onClick={remove}>Remove project</Button>}
     </Card>
     </div>
     <aside className="min-w-0 space-y-5">
+      {hosted&&<RuntimeEnvironment endpoint={endpoint+'/environment'}/>}
       {hosted&&<Card className="p-5 md:p-6"><DomainForm endpoint={endpoint+'/domains'}/></Card>}
       <Card className="p-5 md:p-6">
         <h2 className="text-lg font-semibold">Deployment history</h2>
