@@ -1,5 +1,6 @@
 import DomainForm from './DomainForm'
 import LiveLogs from './LiveLogs'
+import PageAnalytics from './PageAnalytics'
 import RuntimeEnvironment from './RuntimeEnvironment'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, GitBranch, Rocket, Loader2, Terminal } from 'lucide-react'
@@ -173,6 +174,7 @@ export default function ProjectDeploy({project,onRemove}:{project:Project,onRemo
     </Card>
     </div>
     <aside className="min-w-0 space-y-5">
+      {hosted&&<PageAnalytics endpoint={endpoint+'/analytics'}/>}
       {hosted&&<RuntimeEnvironment endpoint={endpoint+'/environment'}/>}
       {hosted&&<Card className="p-5 md:p-6"><DomainForm endpoint={endpoint+'/domains'}/></Card>}
       <Card className="p-5 md:p-6">

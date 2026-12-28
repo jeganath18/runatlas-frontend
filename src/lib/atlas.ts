@@ -11,12 +11,12 @@ export async function api<T>(path: string, body?: unknown, method = body === und
     headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: 'Bearer ' + token } : {}) },
     body: JSON.stringify(body),
   })
-  if (response.status === 401 && !publicRequest) {
-    sessionStorage.removeItem('atlas')
-    if (location.pathname !== '/login') location.replace('/login?next=' + encodeURIComponent(location.pathname))
-  }
   if (!response.ok) {
     const result = await response.json().catch(() => null)
+    if (response.status === 401 && !publicRequest && (result?.code === 'SESSION_REQUIRED' || !hosted)) {
+      sessionStorage.removeItem('atlas')
+      if (location.pathname !== '/login') location.replace('/login?next=' + encodeURIComponent(location.pathname))
+    }
     throw Error(result?.error || (response.status === 409 ? 'This slug is taken or an operation is in progress.' : 'Request failed (' + response.status + '). Please retry.'))
   }
   return response.status === 204 ? undefined as T : response.json()

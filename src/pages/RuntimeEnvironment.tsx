@@ -4,11 +4,11 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/atlas'
 
-type Variables = { names: string[] }
+type Variables = { names: string[]; activeNames?: string[]; declared?: string[]; needsRedeploy?: boolean }
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Could not update environment variables.'
 
 export default function RuntimeEnvironment({ endpoint }: { endpoint: string }) {
-  const [names, setNames] = useState<string[]>()
+  const [variables, setVariables] = useState<Variables>()
   const [name, setName] = useState('')
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
@@ -18,7 +18,7 @@ export default function RuntimeEnvironment({ endpoint }: { endpoint: string }) {
   useEffect(() => {
     const controller = new AbortController()
     api<Variables>(endpoint, undefined, 'GET', controller.signal)
-      .then(data => setNames(data.names))
+      .then(setVariables)
       .catch(error => { if (!controller.signal.aborted) setError(errorText(error)) })
     return () => controller.abort()
   }, [endpoint])
@@ -29,7 +29,7 @@ export default function RuntimeEnvironment({ endpoint }: { endpoint: string }) {
     setNotice('')
     try {
       const data = await api<Variables>(endpoint, method === 'POST' ? { name: variable, value } : { name: variable }, method)
-      setNames(data.names)
+      setVariables(data)
       if (method === 'POST') { setName(''); setValue('') }
       setNotice('Saved. Redeploy to apply this change.')
     } catch (error) {
@@ -44,6 +44,8 @@ export default function RuntimeEnvironment({ endpoint }: { endpoint: string }) {
     void change('POST', name.trim())
   }
 
+  const names = variables?.names
+  const missing = variables?.declared?.filter(name => !names?.includes(name))
   return <Card id="runtime-environment" className="scroll-mt-6 space-y-4 p-5 md:p-6">
     <h2 className="text-lg font-semibold">Runtime environment variables</h2>
     <p className="text-sm text-muted-foreground">Values are encrypted at rest and available to the container after redeploy. RunAtlas shows saved names only. Your app must read these values from its environment.</p>
@@ -54,6 +56,9 @@ export default function RuntimeEnvironment({ endpoint }: { endpoint: string }) {
           onClick={() => void change('DELETE', item)}>Remove</Button>
       </li>)}
     </ul> : names && <p className="text-sm text-muted-foreground">No variables saved.</p>}
+    {variables?.needsRedeploy && <p role="status" className="text-sm">Saved values differ from the active deployment. Redeploy to apply them.</p>}
+    {!!variables?.activeNames?.length && <p className="break-words text-sm text-muted-foreground">On the active deployment · {variables.activeNames.join(', ')}</p>}
+    {!!missing?.length && <p className="break-words text-sm">Declared in GitHub environment templates and missing from RunAtlas · {missing.join(', ')}</p>}
     <form className="space-y-3" onSubmit={save}>
       <label className="block text-sm">Name<Input className="mt-1" autoComplete="off" spellCheck={false} placeholder="APP_SECRET"
         value={name} onChange={event => setName(event.target.value)} required maxLength={80}/></label>
